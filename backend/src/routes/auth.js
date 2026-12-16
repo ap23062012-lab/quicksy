@@ -9,19 +9,36 @@ const User = require("../models/User");
 const router = express.Router();
 const authMiddleware = require("../middleware/authMiddleware");
 
-// SIGNUP
+// SIGNUP (Customer or Seller Application)
 router.post("/signup", async (req, res) => {
   try {
-    const { name, email, password, role } = req.body;
+    const {
+      name, email, password, role,
+      shopName, shopPhone, shopCategory, shopAddress,
+      gpsLat, gpsLng, panNumber, gstin,
+      shopFrontPhoto, shopLicenseImage,
+    } = req.body;
 
     if (!name || !email || !password) {
       return res.status(400).json({ message: "Name, email and password are required" });
     }
 
-    const existingUser = await User.findOne({ where: { email } });
+    const requestedRole = role === "seller" ? "seller" : "customer";
 
+    const existingUser = await User.findOne({ where: { email } });
     if (existingUser) {
       return res.status(400).json({ message: "User already exists" });
+    }
+
+    if (requestedRole === "seller") {
+      if (!shopName || !shopPhone || !shopAddress || !shopFrontPhoto || !panNumber) {
+        return res.status(400).json({
+          message: "Seller application requires shopName, shopPhone, shopAddress, PAN and shop front photo.",
+        });
+      }
+      if (!/^\d{10}$/.test(String(shopPhone))) {
+        return res.status(400).json({ message: "Shop phone must be 10 digits" });
+      }
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
@@ -30,20 +47,32 @@ router.post("/signup", async (req, res) => {
       name,
       email,
       password: hashedPassword,
-      role: role || "customer",
+      role: requestedRole,
+      shopName: requestedRole === "seller" ? shopName : null,
+      shopPhone: requestedRole === "seller" ? String(shopPhone) : null,
+      shopCategory: requestedRole === "seller" ? shopCategory : null,
+      shopAddress: requestedRole === "seller" ? shopAddress : null,
+      gpsLat: gpsLat || null,
+      gpsLng: gpsLng || null,
+      panNumber: requestedRole === "seller" ? panNumber : null,
+      gstin: requestedRole === "seller" ? gstin || null : null,
+      shopFrontPhoto: requestedRole === "seller" ? shopFrontPhoto : null,
+      shopLicenseImage: requestedRole === "seller" ? shopLicenseImage || null : null,
+      verificationStatus: requestedRole === "seller" ? "PENDING" : "APPROVED",
     });
 
-    const userSafe = {
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-      profileImage: user.profileImage,
-    };
-
     return res.status(201).json({
-      message: "Account created successfully",
-      user: userSafe,
+      message:
+        requestedRole === "seller"
+          ? "Seller application submitted. You can log in after Admin approval."
+          : "Account created successfully",
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        verificationStatus: user.verificationStatus,
+      },
     });
   } catch (error) {
     console.error(error);
@@ -51,29 +80,32 @@ router.post("/signup", async (req, res) => {
   }
 });
 
-// LOGIN
+// LOGIN (blocks PENDING/REJECTED sellers)
 router.post("/login", async (req, res) => {
   try {
     const { email, password } = req.body;
 
     const user = await User.findOne({ where: { email } });
-
     if (!user) {
       return res.status(401).json({ message: "Invalid email or password" });
     }
 
     const isMatch = await bcrypt.compare(password, user.password);
-
     if (!isMatch) {
       return res.status(401).json({ message: "Invalid email or password" });
     }
 
+    if (user.role === "seller" && user.verificationStatus !== "APPROVED") {
+      return res.status(403).json({
+        message:
+          user.verificationStatus === "REJECTED"
+            ? "Your shop application was rejected. Please contact support."
+            : "Your shop verification is under review. You cannot log in until Admin approves your account.",
+      });
+    }
+
     const token = jwt.sign(
-      {
-        id: user.id,
-        email: user.email,
-        role: user.role,
-      },
+      { id: user.id, email: user.email, role: user.role },
       process.env.JWT_SECRET,
       { expiresIn: "7d" }
     );
@@ -87,6 +119,8 @@ router.post("/login", async (req, res) => {
         email: user.email,
         role: user.role,
         profileImage: user.profileImage,
+        shopName: user.shopName,
+        verificationStatus: user.verificationStatus,
       },
     });
   } catch (error) {
@@ -100,13 +134,9 @@ router.post("/forgot-password", async (req, res) => {
   try {
     const { email } = req.body;
     const user = await User.findOne({ where: { email } });
-
-    if (!user) {
-      return res.status(404).json({ message: "User not found" });
-    }
+    if (!user) return res.status(404).json({ message: "User not found" });
 
     const resetToken = crypto.randomBytes(20).toString("hex");
-
     user.resetPasswordToken = resetToken;
     user.resetPasswordExpire = Date.now() + 3600000;
     await user.save();
@@ -115,12 +145,12 @@ router.post("/forgot-password", async (req, res) => {
     const message = `You requested a password reset for QUICKSY.\n\nClick the link below to reset your password:\n\n${resetUrl}\n\nIf you did not request this, please ignore this email.`;
 
     await sendEmail(user.email, "QUICKSY Password Reset", message);
-
     return res.status(200).json({ message: "Email sent successfully" });
   } catch (error) {
     console.error("EMAIL ERROR:", error);
     return res.status(500).json({
-      message: "Email service error. On Resend free tier, you can only send to the email you signed up with unless a custom domain is verified.",
+      message:
+        "Email service error. On Resend free tier, you can only send to the email you signed up with unless a custom domain is verified.",
     });
   }
 });
@@ -129,7 +159,6 @@ router.post("/forgot-password", async (req, res) => {
 router.post("/reset-password/:token", async (req, res) => {
   try {
     const { password } = req.body;
-
     if (!password || password.length < 6) {
       return res.status(400).json({ message: "Password must be at least 6 characters" });
     }
@@ -141,13 +170,10 @@ router.post("/reset-password/:token", async (req, res) => {
       },
     });
 
-    if (!user) {
-      return res.status(400).json({ message: "Invalid or expired token" });
-    }
+    if (!user) return res.status(400).json({ message: "Invalid or expired token" });
 
     const salt = await bcrypt.genSalt(10);
     user.password = await bcrypt.hash(password, salt);
-
     user.resetPasswordToken = null;
     user.resetPasswordExpire = null;
     await user.save();
@@ -159,17 +185,17 @@ router.post("/reset-password/:token", async (req, res) => {
   }
 });
 
-// GET MY PROFILE ONLY
+// GET MY PROFILE
 router.get("/profile", authMiddleware, async (req, res) => {
   try {
     const user = await User.findByPk(req.user.id, {
-      attributes: ["id", "name", "email", "profileImage", "role", "createdAt"],
+      attributes: [
+        "id", "name", "email", "profileImage", "role",
+        "shopName", "shopPhone", "shopCategory", "shopAddress",
+        "verificationStatus", "createdAt",
+      ],
     });
-
-    if (!user) {
-      return res.status(404).json({ message: "User not found" });
-    }
-
+    if (!user) return res.status(404).json({ message: "User not found" });
     return res.status(200).json(user);
   } catch (error) {
     console.error(error);
@@ -177,15 +203,12 @@ router.get("/profile", authMiddleware, async (req, res) => {
   }
 });
 
-// UPDATE MY PROFILE ONLY
+// UPDATE MY PROFILE
 router.put("/profile", authMiddleware, async (req, res) => {
   try {
     const { name, profileImage } = req.body;
     const user = await User.findByPk(req.user.id);
-
-    if (!user) {
-      return res.status(404).json({ message: "User not found" });
-    }
+    if (!user) return res.status(404).json({ message: "User not found" });
 
     user.name = name || user.name;
     user.profileImage = profileImage || user.profileImage;

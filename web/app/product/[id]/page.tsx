@@ -13,15 +13,14 @@ interface Product {
   stock: number;
   sold: number;
   exchangeAvailable: boolean;
+  User?: { id?: number; name?: string; shopName?: string; email?: string; role?: string };
 }
 
 interface Review {
   id: number;
   rating: number;
   comment: string;
-  User?: {
-    name: string;
-  };
+  User?: { name: string };
 }
 
 export default function ProductPage() {
@@ -31,7 +30,7 @@ export default function ProductPage() {
 
   const averageRating =
     reviews.length > 0
-      ? (reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length).toFixed(1)
+      ? (reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(1)
       : "0";
 
   useEffect(() => {
@@ -43,9 +42,7 @@ export default function ProductPage() {
     try {
       const res = await fetch(`https://quicksy-5xdh.onrender.com/api/v1/products/${params.id}`);
       if (res.ok) setProduct(await res.json());
-    } catch (error) {
-      console.error(error);
-    }
+    } catch (e) { console.error(e); }
   };
 
   const fetchReviews = async () => {
@@ -55,9 +52,7 @@ export default function ProductPage() {
         const data = await res.json();
         setReviews(Array.isArray(data) ? data : []);
       }
-    } catch (error) {
-      console.error(error);
-    }
+    } catch (e) { console.error(e); }
   };
 
   if (!product) return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
@@ -75,6 +70,9 @@ export default function ProductPage() {
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center mt-6">
         <div>
           <h1 className="text-3xl md:text-4xl font-bold">{product.name}</h1>
+          <p className="text-sm text-gray-600 mt-1">
+            Sold by: <span className="font-semibold">{product.User?.shopName || product.User?.name || "Quicksy Seller"}</span>
+          </p>
           <div className="mt-2 flex items-center gap-3">
             <span className="text-yellow-500 text-xl font-bold">⭐ {averageRating}</span>
             <span className="text-gray-600">({reviews.length} Reviews)</span>
@@ -102,7 +100,7 @@ export default function ProductPage() {
       <h2 className="text-2xl font-bold mb-6">Customer Reviews</h2>
 
       {reviews.length === 0 ? (
-        <div className="text-gray-500 bg-gray-50 p-6 rounded-lg text-center">No reviews yet. Buy this product and be the first to review it!</div>
+        <div className="text-gray-500 bg-gray-50 p-6 rounded-lg text-center">No reviews yet.</div>
       ) : (
         <div className="space-y-4">
           {reviews.map((review) => (

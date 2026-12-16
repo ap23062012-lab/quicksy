@@ -34,6 +34,10 @@ require("./models/Feedback");
 const User = require("./models/User");
 const Feedback = require("./models/Feedback");
 Feedback.belongsTo(User, { foreignKey: "UserId" });
+
+const User = require("./models/User");
+const Product = require("./models/Product");
+Product.belongsTo(User, { foreignKey: "UserId" });
 // 👆 END OF FIX 👆
 
 const app = express();

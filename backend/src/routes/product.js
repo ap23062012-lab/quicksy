@@ -1,16 +1,17 @@
 const express = require("express");
 const Product = require("../models/Product");
+const User = require("../models/User");
 const { Op } = require("sequelize");
 const authMiddleware = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
-// ==============================
+const sellerInclude = [{ model: User, attributes: ["id", "name", "shopName", "email", "role"] }];
+
 // GET ALL PRODUCTS
-// ==============================
 router.get("/", async (req, res) => {
   try {
-    const products = await Product.findAll();
+    const products = await Product.findAll({ include: sellerInclude });
     res.json(products);
   } catch (error) {
     console.error(error);
@@ -18,9 +19,7 @@ router.get("/", async (req, res) => {
   }
 });
 
-// ==============================
-// SEARCH PRODUCTS
-// ==============================
+// SEARCH
 router.get("/search", async (req, res) => {
   try {
     const query = req.query.query || "";
@@ -32,6 +31,7 @@ router.get("/search", async (req, res) => {
           { category: { [Op.like]: `%${query}%` } },
         ],
       },
+      include: sellerInclude,
     });
     res.json(products);
   } catch (error) {
@@ -40,14 +40,10 @@ router.get("/search", async (req, res) => {
   }
 });
 
-// ==============================
-// GET SELLER PRODUCTS
-// ==============================
+// SELLER PRODUCTS
 router.get("/my-products", authMiddleware, async (req, res) => {
   try {
-    const products = await Product.findAll({
-      where: { UserId: req.user.id },
-    });
+    const products = await Product.findAll({ where: { UserId: req.user.id } });
     res.json(products);
   } catch (error) {
     console.error(error);
@@ -55,13 +51,10 @@ router.get("/my-products", authMiddleware, async (req, res) => {
   }
 });
 
-// ==============================
-// GET SINGLE PRODUCT
-// IMPORTANT: KEEP THIS BELOW /search and /my-products
-// ==============================
+// SINGLE PRODUCT
 router.get("/:id", async (req, res) => {
   try {
-    const product = await Product.findByPk(req.params.id);
+    const product = await Product.findByPk(req.params.id, { include: sellerInclude });
     if (!product) return res.status(404).json({ message: "Product not found" });
     res.json(product);
   } catch (error) {
@@ -70,9 +63,7 @@ router.get("/:id", async (req, res) => {
   }
 });
 
-// ==============================
 // ADD PRODUCT
-// ==============================
 router.post("/", authMiddleware, async (req, res) => {
   try {
     const { name, description, price, category, image, stock, exchangeAvailable } = req.body;
@@ -81,20 +72,13 @@ router.post("/", authMiddleware, async (req, res) => {
       return res.status(403).json({ message: "Only sellers can add products" });
     }
 
-    // VALIDATION
     if (!name || name.trim() === "") return res.status(400).json({ message: "Product name is required." });
     if (price === undefined || Number(price) < 0) return res.status(400).json({ message: "Price cannot be negative." });
     if (stock === undefined || Number(stock) < 0) return res.status(400).json({ message: "Stock cannot be negative." });
 
     const product = await Product.create({
-      name,
-      description,
-      price: Number(price),
-      category,
-      image,
-      stock: Number(stock),
-      exchangeAvailable,
-      UserId: req.user.id,
+      name, description, price: Number(price), category, image,
+      stock: Number(stock), exchangeAvailable, UserId: req.user.id,
     });
 
     res.status(201).json(product);
@@ -104,19 +88,14 @@ router.post("/", authMiddleware, async (req, res) => {
   }
 });
 
-// ==============================
 // UPDATE PRODUCT
-// ==============================
 router.put("/:id", authMiddleware, async (req, res) => {
   try {
     const product = await Product.findByPk(req.params.id);
-
     if (!product) return res.status(404).json({ message: "Product not found" });
     if (product.UserId !== req.user.id) return res.status(403).json({ message: "Unauthorized" });
 
     const { name, description, price, image, category, stock, exchangeAvailable } = req.body;
-
-    // VALIDATION
     if (price !== undefined && Number(price) < 0) return res.status(400).json({ message: "Price cannot be negative." });
     if (stock !== undefined && Number(stock) < 0) return res.status(400).json({ message: "Stock cannot be negative." });
 
@@ -137,13 +116,10 @@ router.put("/:id", authMiddleware, async (req, res) => {
   }
 });
 
-// ==============================
 // DELETE PRODUCT
-// ==============================
 router.delete("/:id", authMiddleware, async (req, res) => {
   try {
     const product = await Product.findByPk(req.params.id);
-
     if (!product) return res.status(404).json({ message: "Product not found" });
     if (product.UserId !== req.user.id) return res.status(403).json({ message: "Unauthorized" });
 
