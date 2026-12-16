@@ -5,10 +5,8 @@ const { Op } = require("sequelize");
 const authMiddleware = require("../middleware/authMiddleware");
 
 const router = express.Router();
-
 const sellerInclude = [{ model: User, attributes: ["id", "name", "shopName", "email", "role"] }];
 
-// GET ALL PRODUCTS
 router.get("/", async (req, res) => {
   try {
     const products = await Product.findAll({ include: sellerInclude });
@@ -19,7 +17,6 @@ router.get("/", async (req, res) => {
   }
 });
 
-// SEARCH
 router.get("/search", async (req, res) => {
   try {
     const query = req.query.query || "";
@@ -40,7 +37,6 @@ router.get("/search", async (req, res) => {
   }
 });
 
-// SELLER PRODUCTS
 router.get("/my-products", authMiddleware, async (req, res) => {
   try {
     const products = await Product.findAll({ where: { UserId: req.user.id } });
@@ -51,7 +47,6 @@ router.get("/my-products", authMiddleware, async (req, res) => {
   }
 });
 
-// SINGLE PRODUCT
 router.get("/:id", async (req, res) => {
   try {
     const product = await Product.findByPk(req.params.id, { include: sellerInclude });
@@ -63,22 +58,34 @@ router.get("/:id", async (req, res) => {
   }
 });
 
-// ADD PRODUCT
 router.post("/", authMiddleware, async (req, res) => {
   try {
-    const { name, description, price, category, image, stock, exchangeAvailable } = req.body;
+    const { name, description, price, mrpPrice, category, image, stock, exchangeAvailable } = req.body;
 
     if (req.user.role !== "seller") {
       return res.status(403).json({ message: "Only sellers can add products" });
     }
-
     if (!name || name.trim() === "") return res.status(400).json({ message: "Product name is required." });
-    if (price === undefined || Number(price) < 0) return res.status(400).json({ message: "Price cannot be negative." });
-    if (stock === undefined || Number(stock) < 0) return res.status(400).json({ message: "Stock cannot be negative." });
+
+    const incoming = mrpPrice !== undefined ? Number(mrpPrice) : Number(price);
+    if (!Number.isFinite(incoming) || incoming < 0) {
+      return res.status(400).json({ message: "MRP/price cannot be negative." });
+    }
+    if (stock === undefined || Number(stock) < 0) {
+      return res.status(400).json({ message: "Stock cannot be negative." });
+    }
 
     const product = await Product.create({
-      name, description, price: Number(price), category, image,
-      stock: Number(stock), exchangeAvailable, UserId: req.user.id,
+      name,
+      description,
+      price: incoming,
+      mrpPrice: incoming,
+      sellingPrice: incoming,
+      category,
+      image,
+      stock: Number(stock),
+      exchangeAvailable,
+      UserId: req.user.id,
     });
 
     res.status(201).json(product);
@@ -88,21 +95,34 @@ router.post("/", authMiddleware, async (req, res) => {
   }
 });
 
-// UPDATE PRODUCT
 router.put("/:id", authMiddleware, async (req, res) => {
   try {
     const product = await Product.findByPk(req.params.id);
     if (!product) return res.status(404).json({ message: "Product not found" });
     if (product.UserId !== req.user.id) return res.status(403).json({ message: "Unauthorized" });
 
-    const { name, description, price, image, category, stock, exchangeAvailable } = req.body;
-    if (price !== undefined && Number(price) < 0) return res.status(400).json({ message: "Price cannot be negative." });
-    if (stock !== undefined && Number(stock) < 0) return res.status(400).json({ message: "Stock cannot be negative." });
+    const { name, description, price, mrpPrice, image, category, stock, exchangeAvailable } = req.body;
+
+    const incomingPrice =
+      mrpPrice !== undefined ? Number(mrpPrice) :
+      price !== undefined ? Number(price) :
+      undefined;
+
+    if (incomingPrice !== undefined && (!Number.isFinite(incomingPrice) || incomingPrice < 0)) {
+      return res.status(400).json({ message: "MRP/price cannot be negative." });
+    }
+    if (stock !== undefined && Number(stock) < 0) {
+      return res.status(400).json({ message: "Stock cannot be negative." });
+    }
+
+    const base = incomingPrice !== undefined ? incomingPrice : Number(product.mrpPrice ?? product.price);
 
     await product.update({
       name: name || product.name,
       description: description || product.description,
-      price: price !== undefined ? Number(price) : product.price,
+      price: base,
+      mrpPrice: base,
+      sellingPrice: base,
       image: image || product.image,
       category: category || product.category,
       stock: stock !== undefined ? Number(stock) : product.stock,
@@ -116,7 +136,6 @@ router.put("/:id", authMiddleware, async (req, res) => {
   }
 });
 
-// DELETE PRODUCT
 router.delete("/:id", authMiddleware, async (req, res) => {
   try {
     const product = await Product.findByPk(req.params.id);

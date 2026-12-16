@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 
+const API = "https://quicksy-5xdh.onrender.com";
+
 export default function OrdersPage() {
   const [orders, setOrders] = useState<any[]>([]);
   const [requestsByOrder, setRequestsByOrder] = useState<Record<number, any>>({});
@@ -15,16 +17,12 @@ export default function OrdersPage() {
   const fetchOrders = async () => {
     try {
       const token = localStorage.getItem("token");
-      const res = await fetch(
-        "https://quicksy-5xdh.onrender.com/api/v1/order",
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
+      const res = await fetch(`${API}/api/v1/order`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
       const data = await res.json();
-      if (res.ok) {
-        setOrders(Array.isArray(data) ? data : []);
-      } else {
-        alert(data.message || "Failed to load orders");
-      }
+      if (res.ok) setOrders(Array.isArray(data) ? data : []);
+      else alert(data.message || "Failed to load orders");
     } catch (error) {
       console.error(error);
       alert("Server error loading orders");
@@ -36,16 +34,14 @@ export default function OrdersPage() {
   const fetchRequests = async () => {
     try {
       const token = localStorage.getItem("token");
-      const res = await fetch(
-        "https://quicksy-5xdh.onrender.com/api/v1/returns/my",
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
+      const res = await fetch(`${API}/api/v1/returns/my`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
       const data = await res.json();
-      
       if (res.ok && Array.isArray(data)) {
         const map: Record<number, any> = {};
         data.forEach((r: any) => {
-          map[Number(r.OrderId)] = r; 
+          map[Number(r.OrderId)] = r;
         });
         setRequestsByOrder(map);
       }
@@ -57,16 +53,12 @@ export default function OrdersPage() {
   const cancelOrder = async (orderId: number) => {
     const confirmCancel = confirm("Are you sure you want to cancel this order?");
     if (!confirmCancel) return;
-
     try {
       const token = localStorage.getItem("token");
-      const res = await fetch(
-        `https://quicksy-5xdh.onrender.com/api/v1/order/${orderId}/cancel`,
-        {
-          method: "PUT",
-          headers: { Authorization: `Bearer ${token}` },
-        }
-      );
+      const res = await fetch(`${API}/api/v1/order/${orderId}/cancel`, {
+        method: "PUT",
+        headers: { Authorization: `Bearer ${token}` },
+      });
       const data = await res.json();
       if (res.ok) {
         alert("Order cancelled successfully");
@@ -80,13 +72,7 @@ export default function OrdersPage() {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        Loading Orders...
-      </div>
-    );
-  }
+  if (loading) return <div className="min-h-screen flex items-center justify-center">Loading Orders...</div>;
 
   return (
     <div className="min-h-screen bg-gray-100 p-4 md:p-8">
@@ -98,35 +84,53 @@ export default function OrdersPage() {
         <div className="space-y-6 max-w-3xl mx-auto">
           {orders.map((order, orderIndex) => {
             const existingRequest = requestsByOrder[Number(order.id)];
-            const anyExchangeable = order.products.some(
-              (p: any) => p.exchangeAvailable === true
-            );
+            const anyExchangeable = order.products?.some((p: any) => p.exchangeAvailable === true);
+
+            const currentStep =
+              order.status === "Pending" ? 0 :
+              order.status === "Shipped" ? 1 :
+              order.status === "Delivered" ? 2 : -1;
 
             return (
               <div key={orderIndex} className="bg-white p-4 md:p-6 rounded-xl shadow">
-                
-                {/* HEADER */}
                 <div className="flex flex-col md:flex-row justify-between mb-4 gap-2">
                   <div>
-                    <h2 className="text-lg md:text-xl font-bold">
-                      Order #{String(order.id).slice(0, 8)}
-                    </h2>
-                    <p className="text-gray-600 text-sm md:text-base">Status: {order.status}</p>
+                    <h2 className="text-lg md:text-xl font-bold">Order #{String(order.id).slice(0, 8)}</h2>
+                    <p className="text-gray-600 text-sm md:text-base">
+                      Status: {order.status === "Pending" ? "Placed" : order.status}
+                    </p>
+                    <p className="text-sm text-gray-600">
+                      Delivery: {order.deliveryType || "BATCH"} {order.deliverySlot ? `(${order.deliverySlot})` : ""}
+                    </p>
+                    <p className="text-sm text-gray-600">
+                      Payment: {order.paymentMethod || "Cash"} on Delivery
+                    </p>
                   </div>
                   <div className="md:text-right">
                     <p className="font-bold text-lg md:text-base">₹{order.totalAmount}</p>
-                    <p className="text-gray-500 text-sm">
-                      {new Date(order.createdAt).toLocaleDateString()}
-                    </p>
+                    <p className="text-sm text-gray-500">Items: ₹{order.itemsTotal ?? order.totalAmount}</p>
+                    <p className="text-sm text-gray-500">Delivery: ₹{order.deliveryCharge ?? 0}</p>
+                    <p className="text-gray-500 text-sm">{new Date(order.createdAt).toLocaleDateString()}</p>
                   </div>
                 </div>
+
+                {order.status !== "Cancelled" && (
+                  <div className="flex items-center justify-between my-4 text-xs md:text-sm">
+                    {["Placed", "Shipped", "Delivered"].map((label, idx) => (
+                      <div key={label} className="flex-1 flex flex-col items-center">
+                        <div className={`w-6 h-6 rounded-full flex items-center justify-center text-white ${idx <= currentStep ? "bg-green-600" : "bg-gray-300"}`}>
+                          {idx + 1}
+                        </div>
+                        <span className={idx <= currentStep ? "font-bold" : "text-gray-500"}>{label}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
 
                 <hr className="mb-4" />
 
                 <h3 className="font-bold mb-2">Products</h3>
-
-                {/* 👇 UPDATED PRODUCT LIST WITH IMAGES AND REVIEW BUTTON 👇 */}
-                {order.products.map((product: any, index: number) => (
+                {order.products?.map((product: any, index: number) => (
                   <div key={index} className="border rounded-lg p-3 mb-3 bg-gray-50 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="flex items-center gap-4">
                       {product.image ? (
@@ -137,13 +141,37 @@ export default function OrdersPage() {
                       <div>
                         <p className="font-semibold text-sm md:text-base">{product.name}</p>
                         <p className="text-gray-500 text-sm">Qty: {product.quantity}</p>
+                        {product.shopName && (
+                          <p className="text-xs text-gray-600">Shop: {product.shopName}</p>
+                        )}
+
+                        {order.status === "Shipped" && product.helperPhone && (
+                          <div className="mt-2 flex flex-wrap items-center gap-2">
+                            <span className="text-xs font-bold">
+                              Helper: {product.helperName || "Delivery Helper"}
+                            </span>
+                            <a
+                              href={`tel:+91${product.helperPhone}`}
+                              className="text-xs bg-green-600 text-white px-2 py-1 rounded"
+                            >
+                              Call
+                            </a>
+                            <a
+                              href={`https://wa.me/91${product.helperPhone}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-xs bg-emerald-600 text-white px-2 py-1 rounded"
+                            >
+                              WhatsApp
+                            </a>
+                          </div>
+                        )}
                       </div>
                     </div>
-                    
+
                     <div className="flex flex-col items-end gap-2">
                       <span className="font-bold text-sm md:text-base">₹{product.price}</span>
-                      
-                      {/* 👇 ADDED WRITE REVIEW BUTTON HERE 👇 */}
+
                       {order.status === "Delivered" && (
                         <button
                           onClick={() => {
@@ -158,7 +186,6 @@ export default function OrdersPage() {
                   </div>
                 ))}
 
-                {/* BUTTONS */}
                 {order.status === "Delivered" && !existingRequest && (
                   <div className="flex flex-col sm:flex-row gap-3 mt-4">
                     <button
@@ -169,7 +196,6 @@ export default function OrdersPage() {
                     >
                       Return
                     </button>
-
                     {anyExchangeable && (
                       <button
                         onClick={() => {
@@ -183,7 +209,6 @@ export default function OrdersPage() {
                   </div>
                 )}
 
-                {/* STATUS BADGE */}
                 {existingRequest && (
                   <div className="mt-4 p-3 rounded-lg bg-gray-100 border">
                     <span className="font-bold text-sm md:text-base">

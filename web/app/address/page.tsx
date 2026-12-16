@@ -5,11 +5,13 @@ import { useEffect, useState } from "react";
 export default function AddressPage() {
   const [addresses, setAddresses] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+
   const [formData, setFormData] = useState({
     fullName: "",
     phone: "",
-    house: "",
-    area: "",
+    wing: "",
+    flat: "",
+    society: "",
     city: "",
     state: "",
     pincode: "",
@@ -30,13 +32,11 @@ export default function AddressPage() {
       const res = await fetch("https://quicksy-5xdh.onrender.com/api/v1/address", {
         headers: { Authorization: `Bearer ${token}` },
       });
-
       if (res.status === 401) {
         localStorage.clear();
         window.location.href = "/login";
         return;
       }
-
       const data = await res.json();
       setAddresses(Array.isArray(data) ? data : []);
     } catch (error) {
@@ -56,6 +56,12 @@ export default function AddressPage() {
     if (!/^\d{10}$/.test(formData.phone)) {
       return alert("Phone number must be 10 digits");
     }
+    if (!formData.wing.trim() || !formData.flat.trim()) {
+      return alert("Wing/Block and Flat/House No. are required");
+    }
+    if (!formData.society.trim()) {
+      return alert("Society Name is required");
+    }
 
     try {
       const token = localStorage.getItem("token");
@@ -69,14 +75,14 @@ export default function AddressPage() {
       });
 
       const data = await res.json();
-
       if (res.ok) {
         alert("Address saved successfully!");
         setFormData({
           fullName: "",
           phone: "",
-          house: "",
-          area: "",
+          wing: "",
+          flat: "",
+          society: "",
           city: "",
           state: "",
           pincode: "",
@@ -102,11 +108,12 @@ export default function AddressPage() {
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             <input type="text" name="fullName" placeholder="Full Name" value={formData.fullName} onChange={handleChange} className="border p-3 rounded" required />
             <input type="tel" name="phone" placeholder="10-digit Phone Number" value={formData.phone} onChange={handleChange} className="border p-3 rounded" maxLength={10} required />
-            <input type="text" name="house" placeholder="Flat / House No. / Wing / Block" value={formData.house} onChange={handleChange} className="border p-3 rounded" required />
-            <input type="text" name="area" placeholder="Society / Area / Street" value={formData.area} onChange={handleChange} className="border p-3 rounded" required />
-            <input type="text" name="city" placeholder="City" value={formData.city} onChange={handleChange} className="border p-3 rounded" required />
-            <input type="text" name="state" placeholder="State" value={formData.state} onChange={handleChange} className="border p-3 rounded" required />
-            <input type="text" name="pincode" placeholder="PIN Code" value={formData.pincode} onChange={handleChange} className="border p-3 rounded" required />
+            <input type="text" name="wing" placeholder="Wing / Block *" value={formData.wing} onChange={handleChange} className="border p-3 rounded" required />
+            <input type="text" name="flat" placeholder="Flat / House Number *" value={formData.flat} onChange={handleChange} className="border p-3 rounded" required />
+            <input type="text" name="society" placeholder="Society Name *" value={formData.society} onChange={handleChange} className="border p-3 rounded" required />
+            <input type="text" name="city" placeholder="City" value={formData.city} onChange={handleChange} className="border p-3 rounded" />
+            <input type="text" name="state" placeholder="State" value={formData.state} onChange={handleChange} className="border p-3 rounded" />
+            <input type="text" name="pincode" placeholder="PIN Code" value={formData.pincode} onChange={handleChange} className="border p-3 rounded" />
 
             <button type="submit" className="bg-green-600 text-white py-3 rounded-lg font-bold">
               Save Address
@@ -123,7 +130,11 @@ export default function AddressPage() {
               {addresses.map((addr) => (
                 <div key={addr.id} className="border rounded-lg p-4 bg-gray-50">
                   <p className="font-bold">{addr.fullName} ({addr.phone})</p>
-                  <p>{addr.house}, {addr.area}</p>
+                  <p>
+                    {addr.wing ? `${addr.wing}, ` : ""}
+                    {addr.flat ? `${addr.flat}, ` : ""}
+                    {addr.society || addr.area || addr.house}
+                  </p>
                   <p>{addr.city}, {addr.state} - {addr.pincode}</p>
                 </div>
               ))}

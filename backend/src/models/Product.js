@@ -1,54 +1,20 @@
 const { DataTypes } = require("sequelize");
 const { sequelize } = require("../config/database");
-const User = require("./User");
 
 const Product = sequelize.define("Product", {
-  name: {
-    type: DataTypes.STRING,
-    allowNull: false,
-  },
+  name: { type: DataTypes.STRING, allowNull: false },
+  description: { type: DataTypes.TEXT, allowNull: true },
+  price: { type: DataTypes.DECIMAL(10, 2), allowNull: false },
 
-  description: {
-    type: DataTypes.TEXT,
-    allowNull: true,
-  },
+  mrpPrice: { type: DataTypes.DECIMAL(10, 2), allowNull: true },
+  sellingPrice: { type: DataTypes.DECIMAL(10, 2), allowNull: true },
 
-  price: {
-    type: DataTypes.FLOAT,
-    allowNull: false,
-  },
-
-  image: {
-    type: DataTypes.TEXT,
-    allowNull: true,
-  },
-
-  category: {
-    type: DataTypes.STRING,
-    allowNull: true,
-  },
-
-  // NEW
-  stock: {
-    type: DataTypes.INTEGER,
-    defaultValue: 0,
-  },
-
-  // NEW
-  sold: {
-    type: DataTypes.INTEGER,
-    defaultValue: 0,
-  },
-
-  // NEW
-  exchangeAvailable: {
-    type: DataTypes.BOOLEAN,
-    defaultValue: true,
-  },
+  category: { type: DataTypes.STRING, allowNull: true },
+  image: { type: DataTypes.TEXT, allowNull: true },
+  stock: { type: DataTypes.INTEGER, defaultValue: 0 },
+  sold: { type: DataTypes.INTEGER, defaultValue: 0 },
+  exchangeAvailable: { type: DataTypes.BOOLEAN, defaultValue: false },
+  UserId: { type: DataTypes.INTEGER, allowNull: true },
 });
-
-// RELATIONSHIP
-User.hasMany(Product);
-Product.belongsTo(User);
 
 module.exports = Product;

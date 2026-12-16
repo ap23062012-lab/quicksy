@@ -1,45 +1,22 @@
 const { DataTypes } = require("sequelize");
 const { sequelize } = require("../config/database");
-const User = require("./User");
 
 const Address = sequelize.define("Address", {
-  fullName: {
-    type: DataTypes.STRING,
-    allowNull: false,
-  },
+  fullName: { type: DataTypes.STRING, allowNull: false },
+  phone: { type: DataTypes.STRING, allowNull: false },
 
-  phone: {
-    type: DataTypes.STRING,
-    allowNull: false,
-  },
+  wing: { type: DataTypes.STRING, allowNull: true },
+  flat: { type: DataTypes.STRING, allowNull: true },
+  society: { type: DataTypes.STRING, allowNull: true },
 
-  house: {
-    type: DataTypes.STRING,
-    allowNull: false,
-  },
+  house: { type: DataTypes.STRING, allowNull: true },
+  area: { type: DataTypes.STRING, allowNull: true },
 
-  area: {
-    type: DataTypes.STRING,
-    allowNull: false,
-  },
+  city: { type: DataTypes.STRING, allowNull: true },
+  state: { type: DataTypes.STRING, allowNull: true },
+  pincode: { type: DataTypes.STRING, allowNull: true },
 
-  city: {
-    type: DataTypes.STRING,
-    allowNull: false,
-  },
-
-  state: {
-    type: DataTypes.STRING,
-    allowNull: false,
-  },
-
-  pincode: {
-    type: DataTypes.STRING,
-    allowNull: false,
-  },
+  UserId: { type: DataTypes.INTEGER, allowNull: false },
 });
-
-User.hasMany(Address);
-Address.belongsTo(User);
 
 module.exports = Address;

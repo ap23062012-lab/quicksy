@@ -9,7 +9,7 @@ const User = require("../models/User");
 const router = express.Router();
 const authMiddleware = require("../middleware/authMiddleware");
 
-// SIGNUP (Customer or Seller Application)
+// SIGNUP
 router.post("/signup", async (req, res) => {
   try {
     const {
@@ -24,11 +24,8 @@ router.post("/signup", async (req, res) => {
     }
 
     const requestedRole = role === "seller" ? "seller" : "customer";
-
     const existingUser = await User.findOne({ where: { email } });
-    if (existingUser) {
-      return res.status(400).json({ message: "User already exists" });
-    }
+    if (existingUser) return res.status(400).json({ message: "User already exists" });
 
     if (requestedRole === "seller") {
       if (!shopName || !shopPhone || !shopAddress || !shopFrontPhoto || !panNumber) {
@@ -80,20 +77,15 @@ router.post("/signup", async (req, res) => {
   }
 });
 
-// LOGIN (blocks PENDING/REJECTED sellers)
+// LOGIN
 router.post("/login", async (req, res) => {
   try {
     const { email, password } = req.body;
-
     const user = await User.findOne({ where: { email } });
-    if (!user) {
-      return res.status(401).json({ message: "Invalid email or password" });
-    }
+    if (!user) return res.status(401).json({ message: "Invalid email or password" });
 
     const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) {
-      return res.status(401).json({ message: "Invalid email or password" });
-    }
+    if (!isMatch) return res.status(401).json({ message: "Invalid email or password" });
 
     if (user.role === "seller" && user.verificationStatus !== "APPROVED") {
       return res.status(403).json({
@@ -120,6 +112,8 @@ router.post("/login", async (req, res) => {
         role: user.role,
         profileImage: user.profileImage,
         shopName: user.shopName,
+        helperName: user.helperName,
+        helperPhone: user.helperPhone,
         verificationStatus: user.verificationStatus,
       },
     });
@@ -192,6 +186,7 @@ router.get("/profile", authMiddleware, async (req, res) => {
       attributes: [
         "id", "name", "email", "profileImage", "role",
         "shopName", "shopPhone", "shopCategory", "shopAddress",
+        "helperName", "helperPhone",
         "verificationStatus", "createdAt",
       ],
     });
@@ -223,6 +218,36 @@ router.put("/profile", authMiddleware, async (req, res) => {
         role: user.role,
         profileImage: user.profileImage,
       },
+    });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ message: "Server error" });
+  }
+});
+
+// SELLER SAVE HELPER
+router.put("/seller-helper", authMiddleware, async (req, res) => {
+  try {
+    if (req.user.role !== "seller") {
+      return res.status(403).json({ message: "Only sellers can update delivery helper" });
+    }
+
+    const { helperName, helperPhone } = req.body;
+    if (!helperName || !/^\d{10}$/.test(String(helperPhone))) {
+      return res.status(400).json({ message: "Helper name and 10-digit phone are required" });
+    }
+
+    const user = await User.findByPk(req.user.id);
+    if (!user) return res.status(404).json({ message: "User not found" });
+
+    user.helperName = String(helperName).trim();
+    user.helperPhone = String(helperPhone);
+    await user.save();
+
+    return res.json({
+      message: "Helper saved successfully",
+      helperName: user.helperName,
+      helperPhone: user.helperPhone,
     });
   } catch (error) {
     console.error(error);

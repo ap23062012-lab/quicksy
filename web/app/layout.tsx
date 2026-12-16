@@ -3,7 +3,8 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Navbar from "./components/Navbar";
 import PrivacyModal from "./components/PrivacyModal";
-import PWAInstaller from "./components/PWAInstaller"; // 👈 Import this
+import PWAInstaller from "./components/PWAInstaller";
+import PageHeaderWithBack from "./components/PageHeaderWithBack";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -39,20 +40,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable}`}
-    >
+    <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
       <head>
         <link rel="apple-touch-icon" href="/icons/icon-192x192.png" />
       </head>
       <body className="min-h-screen bg-gray-100 text-black">
-        
-        {/* 👇 Render the PWA Installer component here 👇 */}
         <PWAInstaller />
-
-        <PrivacyModal /> 
+        <PrivacyModal />
         <Navbar />
+        <PageHeaderWithBack />
         {children}
       </body>
     </html>

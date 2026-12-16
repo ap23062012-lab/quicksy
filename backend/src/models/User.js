@@ -11,6 +11,7 @@ const User = sequelize.define("User", {
     defaultValue: "customer",
   },
 
+  // Seller / Shop verification
   shopName: { type: DataTypes.STRING, allowNull: true },
   shopPhone: { type: DataTypes.STRING, allowNull: true },
   shopCategory: { type: DataTypes.STRING, allowNull: true },
@@ -25,6 +26,10 @@ const User = sequelize.define("User", {
     type: DataTypes.ENUM("PENDING", "APPROVED", "REJECTED"),
     defaultValue: "APPROVED",
   },
+
+  // Seller delivery helper
+  helperName: { type: DataTypes.STRING, allowNull: true },
+  helperPhone: { type: DataTypes.STRING, allowNull: true },
 
   resetPasswordToken: { type: DataTypes.STRING, allowNull: true },
   resetPasswordExpire: { type: DataTypes.DATE, allowNull: true },
