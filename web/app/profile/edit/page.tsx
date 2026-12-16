@@ -6,61 +6,32 @@ import axios from "axios";
 
 export default function EditProfilePage() {
   const router = useRouter();
+  const [name, setName] = useState("");
+  const [profileImage, setProfileImage] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [uploading, setUploading] = useState(false);
 
- const [name, setName] = useState("");
-const [profileImage, setProfileImage] = useState("");
-const [loading, setLoading] = useState(false);
-const [uploading, setUploading] = useState(false);
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    if (!token) {
+      router.push("/login");
+      return;
+    }
+    fetchProfile();
+  }, []);
 
- useEffect(() => {
-  fetchProfile();
-}, []);
-
-const uploadImage = async (
-  e: React.ChangeEvent<HTMLInputElement>
-) => {
-  try {
-    const file = e.target.files?.[0];
-
-    if (!file) return;
-
-    setUploading(true);
-
-    const formData = new FormData();
-
-    formData.append("file", file);
-    formData.append("upload_preset", "quicksy_profile");
-
-    const res = await axios.post(
-      "https://api.cloudinary.com/v1_1/emlwwslw/image/upload",
-      formData
-    );
-
-    setProfileImage(res.data.secure_url);
-
-    alert("Image uploaded successfully!");
-  } catch (error) {
-    console.error(error);
-    alert("Image upload failed");
-  } finally {
-    setUploading(false);
-  }
-};
   const fetchProfile = async () => {
     try {
       const token = localStorage.getItem("token");
-
-      const res = await fetch(
-        "https://quicksy-5xdh.onrender.com/api/v1/auth/profile",
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-
+      const res = await fetch("https://quicksy-5xdh.onrender.com/api/v1/auth/profile", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.status === 401) {
+        localStorage.clear();
+        window.location.href = "/login";
+        return;
+      }
       const data = await res.json();
-
       setName(data.name || "");
       setProfileImage(data.profileImage || "");
     } catch (error) {
@@ -68,29 +39,38 @@ const uploadImage = async (
     }
   };
 
+  const uploadImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    try {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      setUploading(true);
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("upload_preset", "quicksy_profile");
+      const res = await axios.post("https://api.cloudinary.com/v1_1/emlwwslw/image/upload", formData);
+      setProfileImage(res.data.secure_url);
+      alert("Image uploaded successfully!");
+    } catch (error) {
+      console.error(error);
+      alert("Image upload failed");
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const saveProfile = async () => {
     setLoading(true);
-
     try {
       const token = localStorage.getItem("token");
-
-      const res = await fetch(
-        "https://quicksy-5xdh.onrender.com/api/v1/auth/profile",
-        {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            name,
-            profileImage,
-          }),
-        }
-      );
-
+      const res = await fetch("https://quicksy-5xdh.onrender.com/api/v1/auth/profile", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ name, profileImage }),
+      });
       const data = await res.json();
-
       if (res.ok) {
         alert("Profile updated successfully");
         router.push("/profile");
@@ -100,28 +80,22 @@ const uploadImage = async (
     } catch (error) {
       console.error(error);
       alert("Server Error");
+    } finally {
+      setLoading(false);
     }
-
-    setLoading(false);
   };
 
   return (
-    <div className="min-h-screen bg-gray-100 flex justify-center items-center">
-
-      <div className="bg-white shadow-xl rounded-xl p-8 w-[450px]">
-
-        <h1 className="text-3xl font-bold mb-8 text-center">
-          Edit Profile
-        </h1>
+    <div className="min-h-screen bg-gray-100 flex justify-center items-center p-4">
+      <div className="bg-white shadow-xl rounded-xl p-8 w-full max-w-[450px]">
+        <h1 className="text-3xl font-bold mb-8 text-center">Edit Profile</h1>
 
         <div className="flex justify-center mb-6">
-
           <img
             src={profileImage || "/avatar.png"}
             className="w-28 h-28 rounded-full object-cover border"
             alt="Profile"
           />
-
         </div>
 
         <input
@@ -133,43 +107,17 @@ const uploadImage = async (
         />
 
         <div className="mb-8">
-
-  <input
-    type="file"
-    accept="image/*"
-    onChange={uploadImage}
-    className="w-full"
-  />
-
-  {uploading && (
-    <p className="text-blue-600 mt-2">
-      Uploading image...
-    </p>
-  )}
-
-</div> 
-
-        <div className="flex gap-4">
-
-          <button
-            onClick={() => router.back()}
-            className="w-1/2 bg-gray-500 text-white py-3 rounded-lg"
-          >
-            Cancel
-          </button>
-
-          <button
-            onClick={saveProfile}
-            disabled={loading}
-            className="w-1/2 bg-blue-600 text-white py-3 rounded-lg"
-          >
-            {loading ? "Saving..." : "Save"}
-          </button>
-
+          <input type="file" accept="image/*" onChange={uploadImage} className="w-full" />
+          {uploading && <p className="text-blue-600 mt-2">Uploading image...</p>}
         </div>
 
+        <div className="flex gap-4">
+          <button onClick={() => router.back()} className="w-1/2 bg-gray-500 text-white py-3 rounded-lg">Cancel</button>
+          <button onClick={saveProfile} disabled={loading} className="w-1/2 bg-blue-600 text-white py-3 rounded-lg">
+            {loading ? "Saving..." : "Save"}
+          </button>
+        </div>
       </div>
-
     </div>
   );
 }

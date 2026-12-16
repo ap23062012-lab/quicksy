@@ -1,19 +1,22 @@
 const express = require("express");
 const jwt = require("jsonwebtoken");
 const bcrypt = require("bcryptjs");
-const crypto = require("crypto"); // 👈 ADDED
-const { Op } = require("sequelize"); // 👈 ADDED
-const sendEmail = require("../utils/sendEmail"); // 👈 ADDED
-
+const crypto = require("crypto");
+const { Op } = require("sequelize");
+const sendEmail = require("../utils/sendEmail");
 const User = require("../models/User");
 
 const router = express.Router();
 const authMiddleware = require("../middleware/authMiddleware");
 
-// SIGNUP ROUTE
+// SIGNUP
 router.post("/signup", async (req, res) => {
   try {
     const { name, email, password, role } = req.body;
+
+    if (!name || !email || !password) {
+      return res.status(400).json({ message: "Name, email and password are required" });
+    }
 
     const existingUser = await User.findOne({ where: { email } });
 
@@ -30,9 +33,17 @@ router.post("/signup", async (req, res) => {
       role: role || "customer",
     });
 
+    const userSafe = {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      profileImage: user.profileImage,
+    };
+
     return res.status(201).json({
       message: "Account created successfully",
-      user,
+      user: userSafe,
     });
   } catch (error) {
     console.error(error);
@@ -40,7 +51,7 @@ router.post("/signup", async (req, res) => {
   }
 });
 
-// LOGIN ROUTE
+// LOGIN
 router.post("/login", async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -70,7 +81,13 @@ router.post("/login", async (req, res) => {
     return res.status(200).json({
       message: "Login successful",
       token,
-      user,
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        profileImage: user.profileImage,
+      },
     });
   } catch (error) {
     console.error(error);
@@ -78,9 +95,7 @@ router.post("/login", async (req, res) => {
   }
 });
 
-// ==============================
-// FORGOT PASSWORD (SEND EMAIL)
-// ==============================
+// FORGOT PASSWORD
 router.post("/forgot-password", async (req, res) => {
   try {
     const { email } = req.body;
@@ -93,30 +108,32 @@ router.post("/forgot-password", async (req, res) => {
     const resetToken = crypto.randomBytes(20).toString("hex");
 
     user.resetPasswordToken = resetToken;
-    user.resetPasswordExpire = Date.now() + 3600000; // 1 hour
+    user.resetPasswordExpire = Date.now() + 3600000;
     await user.save();
 
-    // Make sure this matches your Vercel URL
     const resetUrl = `https://quicksy-ten.vercel.app/reset-password/${resetToken}`;
-    
-    const message = `You requested a password reset for QUICKSY.\n\nPlease click the link below to reset your password:\n\n${resetUrl}\n\nIf you did not request this, please ignore this email.`;
+    const message = `You requested a password reset for QUICKSY.\n\nClick the link below to reset your password:\n\n${resetUrl}\n\nIf you did not request this, please ignore this email.`;
 
     await sendEmail(user.email, "QUICKSY Password Reset", message);
 
     return res.status(200).json({ message: "Email sent successfully" });
   } catch (error) {
     console.error("EMAIL ERROR:", error);
-    return res.status(500).json({ message: "Server error. Check email credentials." });
+    return res.status(500).json({
+      message: "Email service error. On Resend free tier, you can only send to the email you signed up with unless a custom domain is verified.",
+    });
   }
 });
 
-// ==============================
-// RESET PASSWORD (VERIFY TOKEN)
-// ==============================
+// RESET PASSWORD
 router.post("/reset-password/:token", async (req, res) => {
   try {
     const { password } = req.body;
-    
+
+    if (!password || password.length < 6) {
+      return res.status(400).json({ message: "Password must be at least 6 characters" });
+    }
+
     const user = await User.findOne({
       where: {
         resetPasswordToken: req.params.token,
@@ -130,7 +147,7 @@ router.post("/reset-password/:token", async (req, res) => {
 
     const salt = await bcrypt.genSalt(10);
     user.password = await bcrypt.hash(password, salt);
-    
+
     user.resetPasswordToken = null;
     user.resetPasswordExpire = null;
     await user.save();
@@ -142,47 +159,7 @@ router.post("/reset-password/:token", async (req, res) => {
   }
 });
 
-// UPLOAD PROFILE IMAGE
-router.post("/upload-profile-image", async (req, res) => {
-  try {
-    const { email, profileImage } = req.body;
-
-    const user = await User.findOne({ where: { email } });
-
-    if (!user) {
-      return res.status(404).json({ message: "User not found" });
-    }
-
-    user.profileImage = profileImage;
-    await user.save();
-
-    return res.status(200).json({ message: "Profile image uploaded" });
-  } catch (error) {
-    console.error(error);
-    return res.status(500).json({ message: "Server error" });
-  }
-});
-
-// GET USER PROFILE
-router.get("/profile/:email", async (req, res) => {
-  try {
-    const { email } = req.params;
-    const user = await User.findOne({ where: { email } });
-
-    if (!user) {
-      return res.status(404).json({ message: "User not found" });
-    }
-
-    return res.status(200).json({ user });
-  } catch (error) {
-    console.error(error);
-    return res.status(500).json({ message: "Server error" });
-  }
-});
-
-// ==============================
-// GET MY PROFILE
-// ==============================
+// GET MY PROFILE ONLY
 router.get("/profile", authMiddleware, async (req, res) => {
   try {
     const user = await User.findByPk(req.user.id, {
@@ -193,20 +170,17 @@ router.get("/profile", authMiddleware, async (req, res) => {
       return res.status(404).json({ message: "User not found" });
     }
 
-    res.json(user);
+    return res.status(200).json(user);
   } catch (error) {
     console.error(error);
     return res.status(500).json({ message: "Server error" });
   }
 });
 
-// ==============================
-// UPDATE MY PROFILE
-// ==============================
+// UPDATE MY PROFILE ONLY
 router.put("/profile", authMiddleware, async (req, res) => {
   try {
     const { name, profileImage } = req.body;
-
     const user = await User.findByPk(req.user.id);
 
     if (!user) {
@@ -215,14 +189,18 @@ router.put("/profile", authMiddleware, async (req, res) => {
 
     user.name = name || user.name;
     user.profileImage = profileImage || user.profileImage;
-
     await user.save();
 
     return res.status(200).json({
       message: "Profile updated successfully",
-      user,
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        profileImage: user.profileImage,
+      },
     });
-
   } catch (error) {
     console.error(error);
     return res.status(500).json({ message: "Server error" });
