@@ -5,6 +5,7 @@ import Navbar from "./components/Navbar";
 import PrivacyModal from "./components/PrivacyModal";
 import PWAInstaller from "./components/PWAInstaller";
 import PageHeaderWithBack from "./components/PageHeaderWithBack";
+import { LanguageProvider } from "./components/LanguageProvider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -45,11 +46,13 @@ export default function RootLayout({
         <link rel="apple-touch-icon" href="/icons/icon-192x192.png" />
       </head>
       <body className="min-h-screen bg-gray-100 text-black">
-        <PWAInstaller />
-        <PrivacyModal />
-        <Navbar />
-        <PageHeaderWithBack />
-        {children}
+        <LanguageProvider>
+          <PWAInstaller />
+          <PrivacyModal />
+          <Navbar />
+          <PageHeaderWithBack />
+          {children}
+        </LanguageProvider>
       </body>
     </html>
   );

@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useLanguage } from "./LanguageProvider";
 
 export default function Navbar() {
+  const { lang, setLang, t } = useLanguage();
   const [role, setRole] = useState("");
   const [isOpen, setIsOpen] = useState(false);
 
@@ -120,11 +122,20 @@ export default function Navbar() {
             Quicksy
           </Link>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 md:gap-4">
+            {/* Language Switcher */}
+            <button
+              onClick={() => setLang(lang === "en" ? "hi" : "en")}
+              className="text-xs md:text-sm border border-gray-600 px-2 py-1 rounded hover:border-yellow-400 hover:text-yellow-400 transition"
+              title="Change Language"
+            >
+              {lang === "en" ? "हिंदी" : "EN"}
+            </button>
+
             <button
               onClick={openFeedback}
               className="text-xl md:text-2xl focus:outline-none hover:text-yellow-400 transition"
-              title="Send Feedback"
+              title={t("nav.feedback")}
             >
               💬
             </button>
@@ -145,14 +156,16 @@ export default function Navbar() {
               {showNotif && (
                 <div className="absolute right-0 mt-3 w-72 md:w-80 bg-white text-black rounded-lg shadow-xl border border-gray-200 overflow-hidden">
                   <div className="bg-gray-100 p-3 font-bold border-b flex justify-between items-center">
-                    <span>Notifications</span>
+                    <span>{t("nav.notifications")}</span>
                     <button onClick={closeNotifications} className="text-gray-500 hover:text-black">
                       ✕
                     </button>
                   </div>
                   <div className="max-h-80 overflow-y-auto">
                     {notifications.length === 0 ? (
-                      <div className="p-4 text-center text-gray-500">No notifications yet</div>
+                      <div className="p-4 text-center text-gray-500">
+                        {t("nav.noNotifications")}
+                      </div>
                     ) : (
                       notifications.map((notif) => (
                         <div
@@ -191,50 +204,49 @@ export default function Navbar() {
             } md:flex flex-col md:flex-row absolute md:relative top-full left-0 w-full md:w-auto bg-black md:bg-transparent p-4 md:p-0 gap-4 md:gap-6 items-start md:items-center`}
           >
             <Link href="/" onClick={() => setIsOpen(false)} className="hover:text-yellow-400 w-full md:w-auto py-2 md:py-0">
-              🏠 Home
+              🏠 {t("nav.home")}
             </Link>
             <Link href="/products" onClick={() => setIsOpen(false)} className="hover:text-yellow-400 w-full md:w-auto py-2 md:py-0">
-              📦 Products
+              📦 {t("nav.products")}
             </Link>
 
             {role === "seller" ? (
               <>
                 <Link href="/add-product" onClick={() => setIsOpen(false)} className="hover:text-yellow-400 w-full md:w-auto py-2 md:py-0">
-                  ➕ Add Product
+                  ➕ {t("nav.addProduct")}
                 </Link>
                 <Link href="/my-products" onClick={() => setIsOpen(false)} className="hover:text-yellow-400 w-full md:w-auto py-2 md:py-0">
-                  👤 My Products
+                  👤 {t("nav.myProducts")}
                 </Link>
                 <Link href="/orders" onClick={() => setIsOpen(false)} className="hover:text-yellow-400 w-full md:w-auto py-2 md:py-0">
-                  📋 Orders
+                  📋 {t("nav.orders")}
                 </Link>
                 <Link href="/seller/returns" onClick={() => setIsOpen(false)} className="text-yellow-400 font-bold hover:text-yellow-300 w-full md:w-auto py-2 md:py-0">
-                  🔄 Returns
+                  🔄 {t("nav.returns")}
                 </Link>
               </>
             ) : (
               <>
                 <Link href="/cart" onClick={() => setIsOpen(false)} className="hover:text-yellow-400 w-full md:w-auto py-2 md:py-0">
-                  🛒 Cart
+                  🛒 {t("nav.cart")}
                 </Link>
                 <Link href="/wishlist" onClick={() => setIsOpen(false)} className="hover:text-yellow-400 w-full md:w-auto py-2 md:py-0">
-                  ❤️ Wishlist
+                  ❤️ {t("nav.wishlist")}
                 </Link>
                 <Link href="/orders" onClick={() => setIsOpen(false)} className="hover:text-yellow-400 w-full md:w-auto py-2 md:py-0">
-                  📋 Orders
+                  📋 {t("nav.orders")}
                 </Link>
               </>
             )}
           </div>
         </div>
 
-        {/* Desktop persistent navigation (>= 768px) across all routes */}
         <div className="hidden md:flex justify-center gap-8 border-t border-gray-800 py-2 text-sm font-semibold bg-gray-950">
-          <Link href="/" className="hover:text-yellow-400">Home</Link>
-          <Link href="/products" className="hover:text-yellow-400">Products</Link>
-          <Link href="/orders" className="hover:text-yellow-400">My Orders</Link>
-          <Link href="/seller" className="hover:text-yellow-400">Seller Dashboard</Link>
-          <Link href="/cart" className="hover:text-yellow-400">Cart</Link>
+          <Link href="/" className="hover:text-yellow-400">{t("nav.home")}</Link>
+          <Link href="/products" className="hover:text-yellow-400">{t("nav.products")}</Link>
+          <Link href="/orders" className="hover:text-yellow-400">{t("nav.orders")}</Link>
+          <Link href="/seller" className="hover:text-yellow-400">{t("nav.sellerDashboard")}</Link>
+          <Link href="/cart" className="hover:text-yellow-400">{t("nav.cart")}</Link>
         </div>
       </nav>
 
@@ -242,16 +254,16 @@ export default function Navbar() {
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-md p-6">
             <div className="flex justify-between items-center mb-4">
-              <h2 className="text-xl font-bold text-gray-800">Send Feedback</h2>
+              <h2 className="text-xl font-bold text-gray-800">{t("nav.sendFeedback")}</h2>
               <button onClick={closeFeedback} className="text-gray-500 hover:text-black text-xl">
                 ✕
               </button>
             </div>
-            <p className="text-sm text-gray-600 mb-4">Found a bug? Have a suggestion? Let us know!</p>
+            <p className="text-sm text-gray-600 mb-4">{t("nav.feedbackHint")}</p>
             <textarea
               value={feedbackMsg}
               onChange={(e) => setFeedbackMsg(e.target.value)}
-              placeholder="Type your message here..."
+              placeholder={t("nav.feedbackPlaceholder")}
               className="w-full border p-3 rounded-lg text-black mb-4 focus:outline-none focus:ring-2 focus:ring-blue-500"
               rows={4}
             />
@@ -264,7 +276,7 @@ export default function Navbar() {
                   : "bg-blue-600 hover:bg-blue-700"
               }`}
             >
-              {submittingFeedback ? "Sending..." : "Submit Feedback"}
+              {submittingFeedback ? t("nav.sending") : t("nav.submitFeedback")}
             </button>
           </div>
         </div>
