@@ -1,5 +1,4 @@
 const express = require("express");
-const { Op } = require("sequelize");
 const Order = require("../models/Order");
 const Product = require("../models/Product");
 const User = require("../models/User");
@@ -66,7 +65,9 @@ router.put("/:id/cancel", authMiddleware, async (req, res) => {
   try {
     const order = await Order.findByPk(req.params.id);
     if (!order) return res.status(404).json({ message: "Order not found" });
-    if (order.UserId !== req.user.id) return res.status(403).json({ message: "Unauthorized" });
+    if (order.UserId !== req.user.id) {
+      return res.status(403).json({ message: "Unauthorized" });
+    }
     if (order.status !== "Pending") {
       return res.status(400).json({ message: "Only pending orders can be cancelled" });
     }
@@ -108,7 +109,9 @@ router.put("/:id/helper", authMiddleware, async (req, res) => {
     const plain = toPlain(order);
     const products = Array.isArray(plain.products) ? plain.products : [];
 
-    const hasMyProduct = products.some((p) => Number(p.sellerId) === Number(req.user.id));
+    const hasMyProduct = products.some(
+      (p) => Number(p.sellerId) === Number(req.user.id)
+    );
     if (!hasMyProduct) return res.status(403).json({ message: "Unauthorized" });
 
     const updatedProducts = products.map((p) =>
@@ -129,7 +132,11 @@ router.put("/:id/helper", authMiddleware, async (req, res) => {
     }
 
     await order.save();
-    res.json({ message: "Helper updated for this order", helperName, helperPhone: String(helperPhone) });
+    res.json({
+      message: "Helper updated for this order",
+      helperName,
+      helperPhone: String(helperPhone),
+    });
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: "Server error" });
@@ -189,7 +196,9 @@ router.put("/:id/status", authMiddleware, async (req, res) => {
         (p) => Number(p.sellerId) === Number(req.user.id)
       );
       if (allMine) {
-        const first = updatedProducts.find((p) => Number(p.sellerId) === Number(req.user.id));
+        const first = updatedProducts.find(
+          (p) => Number(p.sellerId) === Number(req.user.id)
+        );
         order.helperName = first?.helperName || seller?.helperName || null;
         order.helperPhone = first?.helperPhone || seller?.helperPhone || null;
       }
@@ -311,7 +320,9 @@ router.post("/", authMiddleware, async (req, res) => {
       productUpdates.push({ product, qty });
     }
 
-    const deliveryCharge = deliveryType === "URGENT" && itemsTotal < 100 ? URGENT_FEE : 0;
+    // ✅ URGENT: free when itemsTotal >= 100, else ₹15
+    const deliveryCharge =
+      deliveryType === "URGENT" && itemsTotal < 100 ? URGENT_FEE : 0;
     const totalAmount = itemsTotal + deliveryCharge;
 
     for (const { product, qty } of productUpdates) {
@@ -344,7 +355,7 @@ router.post("/", authMiddleware, async (req, res) => {
       deliveryType,
       deliverySlot:
         deliveryType === "URGENT"
-          ? (deliverySlot || "Urgent Direct (15–30 mins)")
+          ? deliverySlot || "Urgent Direct (15–30 mins)"
           : deliverySlot,
       paymentMethod,
       UserId: req.user.id,

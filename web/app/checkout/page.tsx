@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 const API = "https://quicksy-5xdh.onrender.com";
-const URGENT_FEE = 15; // ₹15 urgent direct delivery (change to 20 if wanted)
+const URGENT_FEE = 15; // ₹15 urgent direct delivery
 
 function getISTNow() {
   const now = new Date();
@@ -108,6 +108,10 @@ export default function CheckoutPage() {
     }
   };
 
+  const deliveryCharge =
+    deliveryType === "URGENT" && itemsTotal < 100 ? URGENT_FEE : 0;
+  const grandTotal = itemsTotal + deliveryCharge;
+
   const placeOrder = async () => {
     if (!address) {
       alert("Please add a delivery address first.");
@@ -192,9 +196,6 @@ export default function CheckoutPage() {
     }
   };
 
-  const deliveryCharge = deliveryType === "URGENT" ? URGENT_FEE : 0;
-  const grandTotal = itemsTotal + deliveryCharge;
-
   return (
     <div className="min-h-screen bg-gray-100 p-4 md:p-8">
       <h1 className="text-3xl md:text-4xl font-bold mb-8 text-center">Checkout</h1>
@@ -217,12 +218,16 @@ export default function CheckoutPage() {
               {address.flat ? `${address.flat}, ` : ""}
               {address.society || address.area || address.house}
             </p>
-            <p>{address.city}, {address.state} - {address.pincode}</p>
+            <p>
+              {address.city}, {address.state} - {address.pincode}
+            </p>
 
             {(!address.wing || !address.flat || !address.society) && (
               <div className="mt-3 p-3 bg-red-50 border border-red-200 rounded text-red-700 text-sm">
                 Wing/Block, Flat/House No. and Society Name are required.{" "}
-                <a href="/address" className="underline font-bold">Update Address</a>
+                <a href="/address" className="underline font-bold">
+                  Update Address
+                </a>
               </div>
             )}
           </div>
@@ -239,14 +244,19 @@ export default function CheckoutPage() {
               />
               <span>
                 <strong>Free Batch Delivery (₹0)</strong>
-                <span className="block text-sm text-gray-600">Choose 1:30 PM or 7:00 PM wave</span>
+                <span className="block text-sm text-gray-600">
+                  Choose 1:30 PM or 7:00 PM wave
+                </span>
               </span>
             </label>
 
             {deliveryType === "BATCH" && (
               <div className="ml-6 mb-4 space-y-2">
                 {batchSlots.map((slot) => (
-                  <label key={slot.value} className={`flex items-center gap-2 ${slot.disabled ? "text-gray-400" : ""}`}>
+                  <label
+                    key={slot.value}
+                    className={`flex items-center gap-2 ${slot.disabled ? "text-gray-400" : ""}`}
+                  >
                     <input
                       type="radio"
                       name="batchSlot"
@@ -269,8 +279,13 @@ export default function CheckoutPage() {
                 className="mt-1"
               />
               <span>
-                <strong>Urgent Direct Delivery (₹{URGENT_FEE})</strong>
-                <span className="block text-sm text-gray-600">Direct drop-off by shop helper (15–30 mins)</span>
+                <strong>
+                  Urgent Direct Delivery (
+                  {itemsTotal >= 100 ? "₹0 — Free for ₹100+" : `₹${URGENT_FEE}`})
+                </strong>
+                <span className="block text-sm text-gray-600">
+                  Direct drop-off by shop helper (15–30 mins)
+                </span>
               </span>
             </label>
           </div>
@@ -303,7 +318,10 @@ export default function CheckoutPage() {
             {items.map((item, index) => {
               const exact = Number(item.Product?.mrpPrice ?? item.Product?.price ?? 0);
               return (
-                <div key={index} className="flex items-center justify-between mb-3 border-b pb-3">
+                <div
+                  key={index}
+                  className="flex items-center justify-between mb-3 border-b pb-3"
+                >
                   <div className="flex items-center gap-4">
                     {item.Product?.image && (
                       <img
@@ -322,9 +340,15 @@ export default function CheckoutPage() {
             })}
 
             <div className="mt-4 space-y-1 text-right">
-              <p>Items Total (Exact MRP): <strong>₹{itemsTotal}</strong></p>
-              <p>Delivery Charge: <strong>₹{deliveryCharge}</strong></p>
-              <p className="text-xl font-bold">Grand Total Payable on Delivery: ₹{grandTotal}</p>
+              <p>
+                Items Total (Exact MRP): <strong>₹{itemsTotal}</strong>
+              </p>
+              <p>
+                Delivery Charge: <strong>₹{deliveryCharge}</strong>
+              </p>
+              <p className="text-xl font-bold">
+                Grand Total Payable on Delivery: ₹{grandTotal}
+              </p>
             </div>
           </div>
 
