@@ -311,7 +311,7 @@ router.post("/", authMiddleware, async (req, res) => {
       productUpdates.push({ product, qty });
     }
 
-    const deliveryCharge = deliveryType === "URGENT" ? URGENT_FEE : 0;
+    const deliveryCharge = deliveryType === "URGENT" && itemsTotal < 100 ? URGENT_FEE : 0;
     const totalAmount = itemsTotal + deliveryCharge;
 
     for (const { product, qty } of productUpdates) {
