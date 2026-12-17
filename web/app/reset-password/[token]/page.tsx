@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { useLanguage } from "../../components/LanguageProvider";
 
 export default function ResetPasswordPage() {
+  const { t } = useLanguage();
   const params = useParams();
   const router = useRouter();
   const [password, setPassword] = useState("");
@@ -26,15 +28,14 @@ export default function ResetPasswordPage() {
       );
 
       const data = await res.json();
-
       if (res.ok) {
-        alert("✅ Password reset successfully! Please log in.");
+        alert(t("reset.successAlert"));
         router.push("/login");
       } else {
-        setMessage(`❌ ${data.message}`);
+        setMessage(`❌ ${data.message || t("reset.invalidOrExpired")}`);
       }
     } catch (error) {
-      setMessage("❌ Server error");
+      setMessage(t("reset.serverError"));
     } finally {
       setLoading(false);
     }
@@ -43,11 +44,11 @@ export default function ResetPasswordPage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-100 p-4">
       <form onSubmit={handleSubmit} className="bg-white p-8 rounded-xl shadow-md w-full max-w-[400px]">
-        <h1 className="text-2xl font-bold mb-6 text-center">Set New Password</h1>
+        <h1 className="text-2xl font-bold mb-6 text-center">{t("reset.title")}</h1>
 
         <input
           type="password"
-          placeholder="Enter new password"
+          placeholder={t("reset.passwordPlaceholder")}
           className="w-full border p-3 rounded mb-4"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
@@ -60,7 +61,7 @@ export default function ResetPasswordPage() {
           disabled={loading}
           className="w-full bg-green-600 text-white p-3 rounded hover:bg-green-700 transition"
         >
-          {loading ? "Resetting..." : "Reset Password"}
+          {loading ? t("reset.resetting") : t("reset.button")}
         </button>
 
         {message && (

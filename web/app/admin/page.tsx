@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLanguage } from "../components/LanguageProvider";
 
 export default function AdminDashboard() {
+  const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState("users");
   const [users, setUsers] = useState<any[]>([]);
   const [products, setProducts] = useState<any[]>([]);
@@ -36,19 +38,19 @@ export default function AdminDashboard() {
       if (sellersRes.ok) setSellerRequests(await sellersRes.json());
 
       if (!usersRes.ok) {
-        alert("Access Denied. Are you an admin?");
+        alert(t("admin.accessDenied"));
         window.location.href = "/dashboard";
       }
     } catch (error) {
       console.error(error);
-      alert("Error fetching admin data");
+      alert(t("admin.errorFetch"));
     } finally {
       setLoading(false);
     }
   };
 
   const deleteProduct = async (id: number) => {
-    if (!confirm("Are you sure you want to delete this product?")) return;
+    if (!confirm(t("admin.deleteConfirm"))) return;
     const token = localStorage.getItem("token");
     try {
       const res = await fetch(`https://quicksy-5xdh.onrender.com/api/v1/admin/products/${id}`, {
@@ -56,13 +58,13 @@ export default function AdminDashboard() {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (res.ok) {
-        alert("Product deleted");
+        alert(t("admin.productDeleted"));
         setProducts(products.filter((p) => p.id !== id));
       } else {
-        alert("Failed to delete product");
+        alert(t("admin.failedDelete"));
       }
-    } catch (error) {
-      alert("Server error");
+    } catch {
+      alert(t("common.error"));
     }
   };
 
@@ -74,30 +76,40 @@ export default function AdminDashboard() {
         { method: "PUT", headers: { Authorization: `Bearer ${token}` } }
       );
       if (res.ok) {
-        alert(`Seller ${action}d`);
+        alert(action === "approve" ? t("admin.sellerApproved") : t("admin.sellerRejected"));
         setSellerRequests(sellerRequests.filter((s) => s.id !== id));
       } else {
-        alert("Action failed");
+        alert(t("admin.sellerActionFailed"));
       }
     } catch {
-      alert("Server error");
+      alert(t("common.error"));
     }
   };
 
   if (loading) {
-    return <div className="min-h-screen flex items-center justify-center text-2xl font-bold">Loading Admin Dashboard...</div>;
+    return <div className="min-h-screen flex items-center justify-center text-2xl font-bold">{t("admin.loading")}</div>;
   }
 
   return (
     <div className="min-h-screen bg-gray-100 p-4 md:p-8">
-      <h1 className="text-3xl md:text-4xl font-bold text-center mb-6 md:mb-8 text-red-600">👑 Admin Dashboard</h1>
+      <h1 className="text-3xl md:text-4xl font-bold text-center mb-6 md:mb-8 text-red-600">{t("admin.title")}</h1>
 
       <div className="flex flex-wrap justify-center gap-2 md:gap-4 mb-6">
-        <button onClick={() => setActiveTab("users")} className={`px-4 py-2 rounded-lg text-sm font-bold ${activeTab === "users" ? "bg-blue-600 text-white" : "bg-white text-gray-700 shadow"}`}>Users ({users.length})</button>
-        <button onClick={() => setActiveTab("products")} className={`px-4 py-2 rounded-lg text-sm font-bold ${activeTab === "products" ? "bg-blue-600 text-white" : "bg-white text-gray-700 shadow"}`}>Products ({products.length})</button>
-        <button onClick={() => setActiveTab("orders")} className={`px-4 py-2 rounded-lg text-sm font-bold ${activeTab === "orders" ? "bg-blue-600 text-white" : "bg-white text-gray-700 shadow"}`}>Orders ({orders.length})</button>
-        <button onClick={() => setActiveTab("feedback")} className={`px-4 py-2 rounded-lg text-sm font-bold ${activeTab === "feedback" ? "bg-blue-600 text-white" : "bg-white text-gray-700 shadow"}`}>Feedback ({feedbacks.length})</button>
-        <button onClick={() => setActiveTab("sellers")} className={`px-4 py-2 rounded-lg text-sm font-bold ${activeTab === "sellers" ? "bg-blue-600 text-white" : "bg-white text-gray-700 shadow"}`}>Seller Requests ({sellerRequests.length})</button>
+        <button onClick={() => setActiveTab("users")} className={`px-4 py-2 rounded-lg text-sm font-bold ${activeTab === "users" ? "bg-blue-600 text-white" : "bg-white text-gray-700 shadow"}`}>
+          {t("admin.usersTab")} ({users.length})
+        </button>
+        <button onClick={() => setActiveTab("products")} className={`px-4 py-2 rounded-lg text-sm font-bold ${activeTab === "products" ? "bg-blue-600 text-white" : "bg-white text-gray-700 shadow"}`}>
+          {t("admin.productsTab")} ({products.length})
+        </button>
+        <button onClick={() => setActiveTab("orders")} className={`px-4 py-2 rounded-lg text-sm font-bold ${activeTab === "orders" ? "bg-blue-600 text-white" : "bg-white text-gray-700 shadow"}`}>
+          {t("admin.ordersTab")} ({orders.length})
+        </button>
+        <button onClick={() => setActiveTab("feedback")} className={`px-4 py-2 rounded-lg text-sm font-bold ${activeTab === "feedback" ? "bg-blue-600 text-white" : "bg-white text-gray-700 shadow"}`}>
+          {t("admin.feedbackTab")} ({feedbacks.length})
+        </button>
+        <button onClick={() => setActiveTab("sellers")} className={`px-4 py-2 rounded-lg text-sm font-bold ${activeTab === "sellers" ? "bg-blue-600 text-white" : "bg-white text-gray-700 shadow"}`}>
+          {t("admin.sellerRequestsTab")} ({sellerRequests.length})
+        </button>
       </div>
 
       {activeTab === "users" && (
@@ -105,13 +117,18 @@ export default function AdminDashboard() {
           <table className="w-full text-left border-collapse min-w-[600px]">
             <thead>
               <tr className="border-b bg-gray-50 text-sm">
-                <th className="p-3">ID</th><th className="p-3">Name</th><th className="p-3">Email</th><th className="p-3">Role</th>
+                <th className="p-3">{t("admin.id")}</th>
+                <th className="p-3">{t("admin.name")}</th>
+                <th className="p-3">{t("admin.email")}</th>
+                <th className="p-3">{t("admin.role")}</th>
               </tr>
             </thead>
             <tbody>
               {users.map((u) => (
                 <tr key={u.id} className="border-b text-sm">
-                  <td className="p-3">{u.id}</td><td className="p-3">{u.name}</td><td className="p-3">{u.email}</td>
+                  <td className="p-3">{u.id}</td>
+                  <td className="p-3">{u.name}</td>
+                  <td className="p-3">{u.email}</td>
                   <td className="p-3 font-bold text-blue-600 capitalize">{u.role}</td>
                 </tr>
               ))}
@@ -125,7 +142,12 @@ export default function AdminDashboard() {
           <table className="w-full text-left border-collapse min-w-[600px]">
             <thead>
               <tr className="border-b bg-gray-50 text-sm">
-                <th className="p-3">Image</th><th className="p-3">Product</th><th className="p-3">Shop</th><th className="p-3">Price</th><th className="p-3">Stock</th><th className="p-3">Action</th>
+                <th className="p-3">{t("admin.image")}</th>
+                <th className="p-3">{t("admin.productName")}</th>
+                <th className="p-3">{t("admin.shop")}</th>
+                <th className="p-3">{t("admin.price")}</th>
+                <th className="p-3">{t("admin.stock")}</th>
+                <th className="p-3">{t("admin.action")}</th>
               </tr>
             </thead>
             <tbody>
@@ -136,7 +158,7 @@ export default function AdminDashboard() {
                   <td className="p-3">{p.User?.shopName || p.User?.name || "-"}</td>
                   <td className="p-3">₹{p.price}</td>
                   <td className="p-3">{p.stock}</td>
-                  <td className="p-3"><button onClick={() => deleteProduct(p.id)} className="bg-red-600 text-white px-3 py-1 rounded text-sm">Delete</button></td>
+                  <td className="p-3"><button onClick={() => deleteProduct(p.id)} className="bg-red-600 text-white px-3 py-1 rounded text-sm">{t("admin.delete")}</button></td>
                 </tr>
               ))}
             </tbody>
@@ -149,7 +171,11 @@ export default function AdminDashboard() {
           <table className="w-full text-left border-collapse min-w-[600px]">
             <thead>
               <tr className="border-b bg-gray-50 text-sm">
-                <th className="p-3">Order ID</th><th className="p-3">Total</th><th className="p-3">Status</th><th className="p-3">Items</th><th className="p-3">Date</th>
+                <th className="p-3">{t("admin.orderId")}</th>
+                <th className="p-3">{t("admin.totalAmount")}</th>
+                <th className="p-3">{t("admin.status")}</th>
+                <th className="p-3">{t("admin.itemsPreview")}</th>
+                <th className="p-3">{t("admin.date")}</th>
               </tr>
             </thead>
             <tbody>
@@ -175,12 +201,15 @@ export default function AdminDashboard() {
       {activeTab === "feedback" && (
         <div className="bg-white rounded-xl shadow p-4 md:p-6 overflow-x-auto">
           {feedbacks.length === 0 ? (
-            <div className="text-center p-6 text-gray-500">No feedback received yet.</div>
+            <div className="text-center p-6 text-gray-500">{t("admin.noFeedback")}</div>
           ) : (
             <table className="w-full text-left border-collapse min-w-[600px]">
               <thead>
                 <tr className="border-b bg-gray-50 text-sm">
-                  <th className="p-3">User</th><th className="p-3">Role</th><th className="p-3">Message</th><th className="p-3">Date</th>
+                  <th className="p-3">{t("admin.user")}</th>
+                  <th className="p-3">{t("admin.role")}</th>
+                  <th className="p-3">{t("admin.message")}</th>
+                  <th className="p-3">{t("admin.date")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -201,34 +230,34 @@ export default function AdminDashboard() {
       {activeTab === "sellers" && (
         <div className="space-y-4 max-w-3xl mx-auto">
           {sellerRequests.length === 0 ? (
-            <div className="bg-white rounded-xl shadow p-6 text-center text-gray-500">No pending seller requests.</div>
+            <div className="bg-white rounded-xl shadow p-6 text-center text-gray-500">{t("admin.noPendingSellers")}</div>
           ) : (
             sellerRequests.map((s) => (
               <div key={s.id} className="bg-white rounded-xl shadow p-5 border">
                 <h2 className="text-xl font-bold">{s.shopName || "Unnamed Shop"}</h2>
-                <p className="text-sm text-gray-600">Owner: {s.name} • {s.email} • {s.shopPhone}</p>
-                <p className="text-sm text-gray-600">Category: {s.shopCategory || "-"}</p>
-                <p className="text-sm text-gray-600">Address: {s.shopAddress}</p>
-                <p className="text-sm text-gray-600">PAN: {s.panNumber} {s.gstin ? `• GSTIN: ${s.gstin}` : ""}</p>
+                <p className="text-sm text-gray-600">{t("admin.owner")}: {s.name} • {s.email} • {s.shopPhone}</p>
+                <p className="text-sm text-gray-600">{t("admin.category")}: {s.shopCategory || "-"}</p>
+                <p className="text-sm text-gray-600">{t("admin.address")}: {s.shopAddress}</p>
+                <p className="text-sm text-gray-600">{t("admin.pan")}: {s.panNumber} {s.gstin ? `• ${t("admin.gstin")}: ${s.gstin}` : ""}</p>
 
                 <div className="flex flex-wrap gap-4 mt-3">
                   {s.shopFrontPhoto && (
                     <div>
-                      <p className="text-xs font-bold">Shop Front</p>
+                      <p className="text-xs font-bold">{t("admin.shopFront")}</p>
                       <img src={s.shopFrontPhoto} className="w-28 h-28 object-cover rounded border" />
                     </div>
                   )}
                   {s.shopLicenseImage && (
                     <div>
-                      <p className="text-xs font-bold">License/ID</p>
+                      <p className="text-xs font-bold">{t("admin.licenseId")}</p>
                       <img src={s.shopLicenseImage} className="w-28 h-28 object-cover rounded border" />
                     </div>
                   )}
                 </div>
 
                 <div className="flex gap-3 mt-4">
-                  <button onClick={() => updateSeller(s.id, "approve")} className="bg-green-600 text-white px-4 py-2 rounded font-bold">✅ Approve</button>
-                  <button onClick={() => updateSeller(s.id, "reject")} className="bg-red-600 text-white px-4 py-2 rounded font-bold">❌ Reject</button>
+                  <button onClick={() => updateSeller(s.id, "approve")} className="bg-green-600 text-white px-4 py-2 rounded font-bold">{t("admin.approve")}</button>
+                  <button onClick={() => updateSeller(s.id, "reject")} className="bg-red-600 text-white px-4 py-2 rounded font-bold">{t("admin.reject")}</button>
                 </div>
               </div>
             ))
