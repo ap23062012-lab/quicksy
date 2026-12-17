@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState } from "react";
 import { Lang, translations } from "../i18n/translations";
+import { extraTranslations } from "../i18n/extraTranslations";
 
 interface LanguageContextType {
   lang: Lang;
@@ -31,7 +32,13 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   };
 
   const t = (key: string) => {
-    return translations[lang]?.[key] || translations.en[key] || key;
+    return (
+      translations[lang]?.[key] ||
+      extraTranslations[lang]?.[key] ||
+      translations.en?.[key] ||
+      extraTranslations.en?.[key] ||
+      key
+    );
   };
 
   return (

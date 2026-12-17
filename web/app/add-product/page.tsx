@@ -1,15 +1,17 @@
 "use client";
 
 import { useState } from "react";
+import { useLanguage } from "../components/LanguageProvider";
 
 export default function AddProductPage() {
+  const { t } = useLanguage();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [price, setPrice] = useState("");
   const [category, setCategory] = useState("");
   const [image, setImage] = useState("");
   const [stock, setStock] = useState(1);
-const [exchangeAvailable, setExchangeAvailable] = useState(true);
+  const [exchangeAvailable, setExchangeAvailable] = useState(true);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -37,34 +39,32 @@ const [exchangeAvailable, setExchangeAvailable] = useState(true);
     );
 
     if (res.ok) {
-      alert("Product added successfully!");
+      alert(t("addProduct.added"));
 
-     setName("");
-setDescription("");
-setPrice("");
-setCategory("");
-setImage("");
-setStock(1);
-setExchangeAvailable(true);
+      setName("");
+      setDescription("");
+      setPrice("");
+      setCategory("");
+      setImage("");
+      setStock(1);
+      setExchangeAvailable(true);
     } else {
       const data = await res.json();
-      alert(data.message || "Failed to add product");
+      alert(data.message || t("addProduct.failed"));
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100">
+    <div className="min-h-screen flex items-center justify-center bg-gray-100 p-4">
       <form
         onSubmit={handleSubmit}
-        className="bg-white p-8 rounded-xl shadow-md w-[420px]"
+        className="bg-white p-8 rounded-xl shadow-md w-full max-w-[420px]"
       >
-        <h1 className="text-3xl font-bold mb-6">
-          Add Product
-        </h1>
+        <h1 className="text-3xl font-bold mb-6">{t("addProduct.title")}</h1>
 
         <input
           type="text"
-          placeholder="Product Name"
+          placeholder={t("addProduct.name")}
           value={name}
           onChange={(e) => setName(e.target.value)}
           className="border p-3 w-full mb-4 rounded"
@@ -72,7 +72,7 @@ setExchangeAvailable(true);
         />
 
         <textarea
-          placeholder="Description"
+          placeholder={t("addProduct.description")}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           className="border p-3 w-full mb-4 rounded"
@@ -81,7 +81,7 @@ setExchangeAvailable(true);
 
         <input
           type="number"
-          placeholder="Price"
+          placeholder={t("addProduct.price")}
           value={price}
           onChange={(e) => setPrice(e.target.value)}
           className="border p-3 w-full mb-4 rounded"
@@ -89,14 +89,14 @@ setExchangeAvailable(true);
         />
 
         <input
-  type="number"
-  placeholder="Stock Quantity"
-  value={stock}
-  onChange={(e) => setStock(Number(e.target.value))}
-  className="border p-3 w-full mb-4 rounded"
-  min={0}
-  required
-/>
+          type="number"
+          placeholder={t("addProduct.stock")}
+          value={stock}
+          onChange={(e) => setStock(Number(e.target.value))}
+          className="border p-3 w-full mb-4 rounded"
+          min={0}
+          required
+        />
 
         <select
           value={category}
@@ -104,78 +104,72 @@ setExchangeAvailable(true);
           className="border p-3 w-full mb-4 rounded"
           required
         >
-          <option value="">Select Category</option>
-          <option value="Electronics">Electronics</option>
-          <option value="Fashion">Fashion</option>
-          <option value="Home & Kitchen">Home & Kitchen</option>
-          <option value="Groceries">Groceries</option>
-          <option value="Books">Books</option>
-          <option value="Sports">Sports</option>
-          <option value="Beauty & Personal Care">Beauty & Personal Care</option>
-          <option value="Toys & Games">Toys & Games</option>
-          <option value="Stationery">Stationery</option>
-          <option value="Health & Wellness">Health & Wellness</option>
-          <option value="Automotive">Automotive</option>
-          <option value="Pet Supplies">Pet Supplies</option>
-          <option value="Jewellery">Jewellery</option>
-          <option value="Furniture">Furniture</option>
-          <option value="Others">Others</option>
+          <option value="">{t("addProduct.selectCategory")}</option>
+          <option value="Electronics">{t("cat.electronics")}</option>
+          <option value="Fashion">{t("cat.fashion")}</option>
+          <option value="Home & Kitchen">{t("cat.homeKitchen")}</option>
+          <option value="Groceries">{t("cat.groceries")}</option>
+          <option value="Books">{t("cat.books")}</option>
+          <option value="Sports">{t("cat.sports")}</option>
+          <option value="Beauty & Personal Care">{t("cat.beauty")}</option>
+          <option value="Toys & Games">{t("cat.toys")}</option>
+          <option value="Stationery">{t("cat.stationery")}</option>
+          <option value="Health & Wellness">{t("cat.health")}</option>
+          <option value="Automotive">{t("cat.automotive")}</option>
+          <option value="Pet Supplies">{t("cat.pet")}</option>
+          <option value="Jewellery">{t("cat.jewellery")}</option>
+          <option value="Furniture">{t("cat.furniture")}</option>
+          <option value="Others">{t("cat.others")}</option>
         </select>
 
         <label className="flex items-center gap-3 mb-4">
-  <input
-    type="checkbox"
-    checked={exchangeAvailable}
-    onChange={(e) =>
-      setExchangeAvailable(e.target.checked)
-    }
-  />
-
-  Exchange Available
-</label>
+          <input
+            type="checkbox"
+            checked={exchangeAvailable}
+            onChange={(e) => setExchangeAvailable(e.target.checked)}
+          />
+          {t("addProduct.exchangeAvailable")}
+        </label>
 
         <input
-  type="file"
-  accept="image/*"
-  className="border p-3 w-full mb-4 rounded"
-  onChange={async (e) => {
-    const file = e.target.files?.[0];
+          type="file"
+          accept="image/*"
+          className="border p-3 w-full mb-4 rounded"
+          onChange={async (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
 
-    if (!file) return;
+            const formData = new FormData();
+            formData.append("file", file);
+            formData.append("upload_preset", "quicksy");
 
-    const formData = new FormData();
+            const res = await fetch(
+              "https://api.cloudinary.com/v1_1/emlwwslw/image/upload",
+              {
+                method: "POST",
+                body: formData,
+              }
+            );
 
-    formData.append("file", file);
-    formData.append("upload_preset", "quicksy");
+            const data = await res.json();
+            setImage(data.secure_url);
+            alert(t("addProduct.imageUploaded"));
+          }}
+        />
 
-    const res = await fetch(
-      "https://api.cloudinary.com/v1_1/emlwwslw/image/upload",
-      {
-        method: "POST",
-        body: formData,
-      }
-    );
-
-    const data = await res.json();
-
-    setImage(data.secure_url);
-
-    alert("Image Uploaded Successfully!");
-  }}
-/>
-{image && (
-  <img
-    src={image}
-    alt="Preview"
-    className="w-40 h-40 object-cover rounded-lg mb-4"
-  />
-)}
+        {image && (
+          <img
+            src={image}
+            alt="Preview"
+            className="w-40 h-40 object-cover rounded-lg mb-4"
+          />
+        )}
 
         <button
           type="submit"
           className="bg-black text-white w-full py-3 rounded-lg"
         >
-          Add Product
+          {t("addProduct.add")}
         </button>
       </form>
     </div>
