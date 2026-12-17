@@ -2,7 +2,6 @@ export type Lang = "en" | "hi";
 
 export const translations: Record<Lang, Record<string, string>> = {
   en: {
-    // Navbar & Common
     "nav.home": "Home",
     "nav.products": "Products",
     "nav.orders": "My Orders",
@@ -27,7 +26,6 @@ export const translations: Record<Lang, Record<string, string>> = {
     "common.error": "Server error",
     "common.required": "Required",
 
-    // Dashboard
     "dashboard.welcome": "🎉 Welcome to QUICKSY",
     "dashboard.customer": "Customer Dashboard",
     "dashboard.seller": "Seller Dashboard",
@@ -44,7 +42,6 @@ export const translations: Record<Lang, Record<string, string>> = {
     "dashboard.adminPanel": "👑 Admin Control Panel",
     "dashboard.tagline": "Apni Pasand. Apna Bharosa. Apna Quicksy.",
 
-    // Login
     "login.title": "Login",
     "login.email": "Email",
     "login.password": "Password",
@@ -55,7 +52,6 @@ export const translations: Record<Lang, Record<string, string>> = {
     "login.serverError": "❌ Backend server error",
     "login.forgot": "Forgot Password?",
 
-    // Signup
     "signup.title": "Create Account",
     "signup.customer": "Customer",
     "signup.seller": "Seller / Shop",
@@ -79,7 +75,6 @@ export const translations: Record<Lang, Record<string, string>> = {
     "signup.uploadOk": "Image uploaded successfully!",
     "signup.uploadFail": "Upload failed",
 
-    // Address
     "address.title": "Delivery Address",
     "address.fullName": "Full Name",
     "address.phone": "10-digit Phone Number",
@@ -98,7 +93,6 @@ export const translations: Record<Lang, Record<string, string>> = {
     "address.wingFlatError": "Wing/Block and Flat/House No. are required",
     "address.societyError": "Society Name is required",
 
-    // Products
     "products.title": "Products",
     "products.search": "🔍 Search products...",
     "products.sortNewest": "Newest First",
@@ -119,7 +113,6 @@ export const translations: Record<Lang, Record<string, string>> = {
     "products.wishlistAdded": "❤️ Added to Wishlist",
     "products.loginFirst": "Please login first",
 
-    // Checkout
     "checkout.title": "Checkout",
     "checkout.noAddress": "No address found",
     "checkout.addAddress": "Add Address",
@@ -153,7 +146,6 @@ export const translations: Record<Lang, Record<string, string>> = {
     "checkout.phone10": "Please add a 10-digit mobile number in Address.",
     "checkout.cartEmpty": "Cart is empty.",
 
-    // Orders
     "orders.title": "Your Orders",
     "orders.loading": "Loading Orders...",
     "orders.none": "No orders found",
@@ -186,7 +178,6 @@ export const translations: Record<Lang, Record<string, string>> = {
     "orders.serverError": "Server error",
     "orders.failedLoad": "Failed to load orders",
 
-    // Seller Dashboard
     "seller.title": "Seller Dashboard",
     "seller.loading": "Loading Seller Dashboard...",
     "seller.helperSettings": "⚙️ Helper Settings",
@@ -222,7 +213,6 @@ export const translations: Record<Lang, Record<string, string>> = {
     "seller.serverError": "Server error",
     "seller.failedLoad": "Failed to load orders",
 
-    // Seller Settings
     "settings.title": "Seller Helper Settings",
     "settings.loading": "Loading...",
     "settings.back": "← Back",
@@ -235,9 +225,24 @@ export const translations: Record<Lang, Record<string, string>> = {
     "settings.failed": "Failed to save helper",
     "settings.nameReq": "Helper name is required",
     "settings.phoneReq": "Helper phone must be 10 digits",
+
+    "product.soldBy": "Sold by",
+    "product.exchange": "Exchange",
+    "product.exchangeAvail": "✅ Available",
+    "product.exchangeNot": "❌ Not Available",
+    "product.sold": "Sold",
+    "product.reviews": "Customer Reviews",
+    "product.noReviews": "No reviews yet. Buy this product and be the first to review it!",
+    "product.anonymous": "Anonymous User",
+    "product.noImage": "No Image Available",
+    "product.stockOut": "🔴 Out of Stock",
+    "product.stockLeft": "Only",
+    "product.stockLeftWord": "left",
+    "product.stockAvail": "🟢 In Stock",
+    "product.stockAvailWord": "available",
+    "product.shopFallback": "Quicksy Seller",
   },
   hi: {
-    // Navbar & Common
     "nav.home": "होम",
     "nav.products": "प्रोडक्ट्स",
     "nav.orders": "मेरे ऑर्डर",
@@ -262,7 +267,6 @@ export const translations: Record<Lang, Record<string, string>> = {
     "common.error": "सर्वर त्रुटि",
     "common.required": "आवश्यक",
 
-    // Dashboard
     "dashboard.welcome": "🎉 QUICKSY में आपका स्वागत है",
     "dashboard.customer": "कस्टमर डैशबोर्ड",
     "dashboard.seller": "सेलर डैशबोर्ड",
@@ -279,7 +283,6 @@ export const translations: Record<Lang, Record<string, string>> = {
     "dashboard.adminPanel": "👑 एडमिन कंट्रोल पैनल",
     "dashboard.tagline": "अपनी पसंद. अपना भरोसा. अपना Quicksy.",
 
-    // Login
     "login.title": "लॉगिन",
     "login.email": "ईमेल",
     "login.password": "पासवर्ड",
@@ -290,7 +293,6 @@ export const translations: Record<Lang, Record<string, string>> = {
     "login.serverError": "❌ बैकएंड सर्वर त्रुटि",
     "login.forgot": "पासवर्ड भूल गए?",
 
-    // Signup
     "signup.title": "अकाउंट बनाएं",
     "signup.customer": "कस्टमर",
     "signup.seller": "सेलर / दुकान",
@@ -314,7 +316,6 @@ export const translations: Record<Lang, Record<string, string>> = {
     "signup.uploadOk": "इमेज सफलतापूर्वक अपलोड हुई!",
     "signup.uploadFail": "अपलोड विफल",
 
-    // Address
     "address.title": "डिलीवरी पता",
     "address.fullName": "पूरा नाम",
     "address.phone": "10 अंकों का फोन नंबर",
@@ -333,7 +334,6 @@ export const translations: Record<Lang, Record<string, string>> = {
     "address.wingFlatError": "विंग/ब्लॉक और फ्लैट/मकान नंबर आवश्यक हैं",
     "address.societyError": "सोसाइटी का नाम आवश्यक है",
 
-    // Products
     "products.title": "प्रोडक्ट्स",
     "products.search": "🔍 प्रोडक्ट खोजें...",
     "products.sortNewest": "नवीनतम पहले",
@@ -354,7 +354,6 @@ export const translations: Record<Lang, Record<string, string>> = {
     "products.wishlistAdded": "❤️ विशलिस्ट में जोड़ा",
     "products.loginFirst": "कृपया पहले लॉगिन करें",
 
-    // Checkout
     "checkout.title": "चेकआउट",
     "checkout.noAddress": "कोई पता नहीं मिला",
     "checkout.addAddress": "पता जोड़ें",
@@ -388,7 +387,6 @@ export const translations: Record<Lang, Record<string, string>> = {
     "checkout.phone10": "कृपया पता में 10 अंकों का मोबाइल नंबर जोड़ें।",
     "checkout.cartEmpty": "कार्ट खाली है।",
 
-    // Orders
     "orders.title": "आपके ऑर्डर",
     "orders.loading": "ऑर्डर लोड हो रहे हैं...",
     "orders.none": "कोई ऑर्डर नहीं मिला",
@@ -421,7 +419,6 @@ export const translations: Record<Lang, Record<string, string>> = {
     "orders.serverError": "सर्वर त्रुटि",
     "orders.failedLoad": "ऑर्डर लोड करने में विफल",
 
-    // Seller Dashboard
     "seller.title": "सेलर डैशबोर्ड",
     "seller.loading": "सेलर डैशबोर्ड लोड हो रहा है...",
     "seller.helperSettings": "⚙️ हेल्पर सेटिंग्स",
@@ -457,7 +454,6 @@ export const translations: Record<Lang, Record<string, string>> = {
     "seller.serverError": "सर्वर त्रुटि",
     "seller.failedLoad": "ऑर्डर लोड करने में विफल",
 
-    // Seller Settings
     "settings.title": "सेलर हेल्पर सेटिंग्स",
     "settings.loading": "लोड हो रहा है...",
     "settings.back": "← वापस",
@@ -470,5 +466,21 @@ export const translations: Record<Lang, Record<string, string>> = {
     "settings.failed": "हेल्पर सेव करने में विफल",
     "settings.nameReq": "हेल्पर नाम आवश्यक है",
     "settings.phoneReq": "हेल्पर फोन 10 अंकों का होना चाहिए",
+
+    "product.soldBy": "बेचने वाला",
+    "product.exchange": "एक्सचेंज",
+    "product.exchangeAvail": "✅ उपलब्ध",
+    "product.exchangeNot": "❌ उपलब्ध नहीं",
+    "product.sold": "बिके",
+    "product.reviews": "ग्राहक रिव्यू",
+    "product.noReviews": "अभी कोई रिव्यू नहीं। यह प्रोडक्ट खरीदें और पहला रिव्यू लिखें!",
+    "product.anonymous": "अज्ञात उपयोगकर्ता",
+    "product.noImage": "कोई इमेज उपलब्ध नहीं",
+    "product.stockOut": "🔴 स्टॉक खत्म",
+    "product.stockLeft": "केवल",
+    "product.stockLeftWord": "बचे",
+    "product.stockAvail": "🟢 स्टॉक में",
+    "product.stockAvailWord": "उपलब्ध",
+    "product.shopFallback": "Quicksy Seller",
   },
 };
