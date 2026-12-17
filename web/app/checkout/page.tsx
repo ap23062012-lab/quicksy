@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLanguage } from "../components/LanguageProvider";
 
 const API = "https://quicksy-5xdh.onrender.com";
-const URGENT_FEE = 15; // ₹15 urgent direct delivery
+const URGENT_FEE = 15;
 
 function getISTNow() {
   const now = new Date();
@@ -19,24 +20,30 @@ function buildBatchSlots() {
   tomorrow.setDate(ist.getDate() + 1);
   const tomorrowDate = tomorrow.toISOString().slice(0, 10);
 
-  const slots: { value: string; label: string; disabled: boolean }[] = [];
+  const slots: {
+    value: string;
+    time: string;
+    day: "today" | "tomorrow";
+    disabled: boolean;
+  }[] = [];
 
   if (minutes < 18 * 60 + 45) {
     if (minutes < 13 * 60 + 15) {
-      slots.push({ value: `${todayDate} 1:30 PM`, label: "Today 1:30 PM", disabled: false });
+      slots.push({ value: `${todayDate} 1:30 PM`, time: "1:30 PM", day: "today", disabled: false });
     } else {
-      slots.push({ value: `${todayDate} 1:30 PM`, label: "Today 1:30 PM", disabled: true });
+      slots.push({ value: `${todayDate} 1:30 PM`, time: "1:30 PM", day: "today", disabled: true });
     }
-    slots.push({ value: `${todayDate} 7:00 PM`, label: "Today 7:00 PM", disabled: false });
+    slots.push({ value: `${todayDate} 7:00 PM`, time: "7:00 PM", day: "today", disabled: false });
   } else {
-    slots.push({ value: `${tomorrowDate} 1:30 PM`, label: "Tomorrow 1:30 PM", disabled: false });
-    slots.push({ value: `${tomorrowDate} 7:00 PM`, label: "Tomorrow 7:00 PM", disabled: false });
+    slots.push({ value: `${tomorrowDate} 1:30 PM`, time: "1:30 PM", day: "tomorrow", disabled: false });
+    slots.push({ value: `${tomorrowDate} 7:00 PM`, time: "7:00 PM", day: "tomorrow", disabled: false });
   }
 
   return slots;
 }
 
 export default function CheckoutPage() {
+  const { t } = useLanguage();
   const [address, setAddress] = useState<any>(null);
   const [items, setItems] = useState<any[]>([]);
   const [itemsTotal, setItemsTotal] = useState(0);
@@ -89,9 +96,7 @@ export default function CheckoutPage() {
         const productsRes = await fetch(`${API}/api/v1/products`);
         const products = await productsRes.json();
         const product = products.find((p: any) => p.id.toString() === buyNowProductId);
-        if (product) {
-          list = [{ Product: product, quantity: 1 }];
-        }
+        if (product) list = [{ Product: product, quantity: 1 }];
         localStorage.removeItem("buyNowProductId");
       } else {
         const cartRes = await fetch(`${API}/api/v1/cart`, {
@@ -113,36 +118,22 @@ export default function CheckoutPage() {
   const grandTotal = itemsTotal + deliveryCharge;
 
   const placeOrder = async () => {
-    if (!address) {
-      alert("Please add a delivery address first.");
-      return;
-    }
-
-    if (!address.wing || !address.flat || !address.society) {
-      alert("Please add Wing/Block, Flat/House Number and Society Name in Address.");
-      return;
-    }
-    if (!/^\d{10}$/.test(String(address.phone || ""))) {
-      alert("Please add a 10-digit mobile number in Address.");
-      return;
-    }
-    if (items.length === 0) {
-      alert("Cart is empty.");
-      return;
-    }
+    if (!address) return alert(t("checkout.addAddressFirst"));
+    if (!address.wing || !address.flat || !address.society)
+      return alert(t("checkout.addAddressDetails"));
+    if (!/^\d{10}$/.test(String(address.phone || "")))
+      return alert(t("checkout.phone10"));
+    if (items.length === 0) return alert(t("checkout.cartEmpty"));
 
     if (deliveryType === "BATCH") {
       const selected = batchSlots.find((s) => s.value === batchSlot);
-      if (!batchSlot || !selected || selected.disabled) {
-        alert("Please choose an available batch delivery slot.");
-        return;
-      }
+      if (!batchSlot || !selected || selected.disabled)
+        return alert(t("checkout.chooseSlot"));
     }
 
     setPlacing(true);
     try {
       const token = localStorage.getItem("token");
-
       const res = await fetch(`${API}/api/v1/order`, {
         method: "POST",
         headers: {
@@ -162,9 +153,7 @@ export default function CheckoutPage() {
           })),
           deliveryType,
           deliverySlot:
-            deliveryType === "BATCH"
-              ? batchSlot
-              : "Urgent Direct (15–30 mins)",
+            deliveryType === "BATCH" ? batchSlot : t("checkout.urgentSlot"),
           paymentMethod,
           shippingAddress: {
             fullName: address.fullName,
@@ -183,14 +172,14 @@ export default function CheckoutPage() {
 
       const data = await res.json();
       if (res.ok) {
-        alert("Order placed successfully!");
+        alert(t("checkout.orderPlaced"));
         window.location.href = "/orders";
       } else {
-        alert(data.message || "Failed to place order");
+        alert(data.message || t("checkout.failed"));
       }
     } catch (error) {
       console.error(error);
-      alert("Server error");
+      alert(t("common.error"));
     } finally {
       setPlacing(false);
     }
@@ -198,19 +187,25 @@ export default function CheckoutPage() {
 
   return (
     <div className="min-h-screen bg-gray-100 p-4 md:p-8">
-      <h1 className="text-3xl md:text-4xl font-bold mb-8 text-center">Checkout</h1>
+      <h1 className="text-3xl md:text-4xl font-bold mb-8 text-center">
+        {t("checkout.title")}
+      </h1>
 
       {!address ? (
         <div className="text-center">
-          <p className="mb-4">No address found</p>
+          <p className="mb-4">{t("checkout.noAddress")}</p>
           <a href="/address">
-            <button className="bg-blue-600 text-white px-6 py-3 rounded">Add Address</button>
+            <button className="bg-blue-600 text-white px-6 py-3 rounded">
+              {t("checkout.addAddress")}
+            </button>
           </a>
         </div>
       ) : (
         <div className="max-w-2xl mx-auto space-y-6">
           <div className="bg-white p-6 rounded-lg shadow">
-            <h2 className="text-2xl font-bold mb-3">Delivery Address</h2>
+            <h2 className="text-2xl font-bold mb-3">
+              {t("checkout.deliveryAddress")}
+            </h2>
             <p className="font-semibold">{address.fullName}</p>
             <p>{address.phone}</p>
             <p>
@@ -224,16 +219,18 @@ export default function CheckoutPage() {
 
             {(!address.wing || !address.flat || !address.society) && (
               <div className="mt-3 p-3 bg-red-50 border border-red-200 rounded text-red-700 text-sm">
-                Wing/Block, Flat/House No. and Society Name are required.{" "}
+                {t("checkout.addressRequired")}{" "}
                 <a href="/address" className="underline font-bold">
-                  Update Address
+                  {t("checkout.updateAddress")}
                 </a>
               </div>
             )}
           </div>
 
           <div className="bg-white p-6 rounded-lg shadow">
-            <h2 className="text-2xl font-bold mb-3">Delivery Option</h2>
+            <h2 className="text-2xl font-bold mb-3">
+              {t("checkout.deliveryOption")}
+            </h2>
 
             <label className="flex items-start gap-3 p-3 border rounded-lg mb-3 cursor-pointer">
               <input
@@ -243,9 +240,9 @@ export default function CheckoutPage() {
                 className="mt-1"
               />
               <span>
-                <strong>Free Batch Delivery (₹0)</strong>
+                <strong>{t("checkout.batchTitle")}</strong>
                 <span className="block text-sm text-gray-600">
-                  Choose 1:30 PM or 7:00 PM wave
+                  {t("checkout.batchSub")}
                 </span>
               </span>
             </label>
@@ -255,7 +252,9 @@ export default function CheckoutPage() {
                 {batchSlots.map((slot) => (
                   <label
                     key={slot.value}
-                    className={`flex items-center gap-2 ${slot.disabled ? "text-gray-400" : ""}`}
+                    className={`flex items-center gap-2 ${
+                      slot.disabled ? "text-gray-400" : ""
+                    }`}
                   >
                     <input
                       type="radio"
@@ -265,7 +264,10 @@ export default function CheckoutPage() {
                       disabled={slot.disabled}
                       onChange={(e) => setBatchSlot(e.target.value)}
                     />
-                    {slot.label} {slot.disabled ? "(Closed)" : ""}
+                    {slot.day === "today"
+                      ? t("checkout.today")
+                      : t("checkout.tomorrow")}{" "}
+                    {slot.time} {slot.disabled ? t("checkout.closed") : ""}
                   </label>
                 ))}
               </div>
@@ -280,18 +282,23 @@ export default function CheckoutPage() {
               />
               <span>
                 <strong>
-                  Urgent Direct Delivery (
-                  {itemsTotal >= 100 ? "₹0 — Free for ₹100+" : `₹${URGENT_FEE}`})
+                  {t("checkout.urgentTitle")} (
+                  {itemsTotal >= 100
+                    ? t("checkout.urgentFree")
+                    : `₹${URGENT_FEE}`}
+                  )
                 </strong>
                 <span className="block text-sm text-gray-600">
-                  Direct drop-off by shop helper (15–30 mins)
+                  {t("checkout.urgentSub")}
                 </span>
               </span>
             </label>
           </div>
 
           <div className="bg-white p-6 rounded-lg shadow">
-            <h2 className="text-2xl font-bold mb-3">Payment on Delivery</h2>
+            <h2 className="text-2xl font-bold mb-3">
+              {t("checkout.paymentOnDelivery")}
+            </h2>
             <div className="space-y-2">
               <label className="flex items-center gap-2 cursor-pointer">
                 <input
@@ -299,7 +306,7 @@ export default function CheckoutPage() {
                   checked={paymentMethod === "Cash"}
                   onChange={() => setPaymentMethod("Cash")}
                 />
-                Cash on Delivery
+                {t("checkout.cash")}
               </label>
               <label className="flex items-center gap-2 cursor-pointer">
                 <input
@@ -307,13 +314,15 @@ export default function CheckoutPage() {
                   checked={paymentMethod === "UPI"}
                   onChange={() => setPaymentMethod("UPI")}
                 />
-                UPI on Delivery (Shop QR)
+                {t("checkout.upi")}
               </label>
             </div>
           </div>
 
           <div className="bg-white p-6 rounded-lg shadow">
-            <h2 className="text-2xl font-bold mb-3">Order Summary</h2>
+            <h2 className="text-2xl font-bold mb-3">
+              {t("checkout.orderSummary")}
+            </h2>
 
             {items.map((item, index) => {
               const exact = Number(item.Product?.mrpPrice ?? item.Product?.price ?? 0);
@@ -334,20 +343,22 @@ export default function CheckoutPage() {
                       {item.Product?.name} × {item.quantity}
                     </span>
                   </div>
-                  <span className="font-bold">₹{exact * Number(item.quantity)}</span>
+                  <span className="font-bold">
+                    ₹{exact * Number(item.quantity)}
+                  </span>
                 </div>
               );
             })}
 
             <div className="mt-4 space-y-1 text-right">
               <p>
-                Items Total (Exact MRP): <strong>₹{itemsTotal}</strong>
+                {t("checkout.itemsTotal")}: <strong>₹{itemsTotal}</strong>
               </p>
               <p>
-                Delivery Charge: <strong>₹{deliveryCharge}</strong>
+                {t("checkout.deliveryCharge")}: <strong>₹{deliveryCharge}</strong>
               </p>
               <p className="text-xl font-bold">
-                Grand Total Payable on Delivery: ₹{grandTotal}
+                {t("checkout.grandTotal")}: ₹{grandTotal}
               </p>
             </div>
           </div>
@@ -357,7 +368,7 @@ export default function CheckoutPage() {
             disabled={placing}
             className="bg-green-600 text-white px-8 py-3 rounded-lg w-full font-bold text-lg hover:bg-green-700 transition disabled:bg-gray-400"
           >
-            {placing ? "Placing Order..." : "Place Order"}
+            {placing ? t("checkout.placing") : t("checkout.placeOrder")}
           </button>
         </div>
       )}
